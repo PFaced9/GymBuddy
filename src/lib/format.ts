@@ -1,0 +1,22 @@
+import { format } from "date-fns";
+
+/** 60 -> "60", 62.5 -> "62.5" (never "62.50"). */
+export const fmtWeight = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
+
+/** Always kilograms with thousands separators (for columns where mixed kg/t would be hard to compare). */
+export const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString("en-US")} kg`;
+
+export function fmtVolume(kg: number): string {
+  if (kg >= 10_000) return `${(kg / 1000).toFixed(1)} t`;
+  return `${Math.round(kg).toLocaleString("en-US")} kg`;
+}
+
+export function fmtDuration(startIso: string, endIso: string | null): string {
+  if (!endIso) return "in progress";
+  const min = Math.max(0, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60_000));
+  return min >= 60 ? `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m` : `${min}m`;
+}
+
+export const fmtDay = (iso: string): string => format(new Date(iso), "EEE d MMM");
+export const fmtSets = (sets: readonly { weight: number; reps: number }[]): string =>
+  sets.map((s) => `${fmtWeight(s.weight)}×${s.reps}`).join(", ");
