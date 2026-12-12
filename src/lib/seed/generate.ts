@@ -65,7 +65,7 @@ export function generateDemoData(opts: DemoOptions): DemoData {
   const days = splitDays.filter((d) => d.splitId === active.id).sort((a, b) => a.position - b.position);
 
   const defByName = new Map(SEED_EXERCISE_DEFS.map((d) => [exerciseId(d.name), d]));
-  const state = new Map<string, { weight: number; reps: number }>();
+  const state = new Map<string, { weight: number; reps: number; stall: number }>();
 
   const sessions: Session[] = [];
   const sessionSets: SessionSet[] = [];
@@ -90,14 +90,15 @@ export function generateDemoData(opts: DemoOptions): DemoData {
         .sort((a, b) => a.position - b.position);
 
       const sessionId = deterministicUuid(`session:${ownerId}:${sessions.length}`);
-      const badDay = rng() < 0.08;
+      const badDay = rng() < 0.1;
       dayExercises.forEach((de, ei) => {
         const def = defByName.get(de.exerciseId);
         if (!def) return;
-        const [lo, hi] = def.heavy ? [5, 8] : [8, 12];
-        const st = state.get(de.exerciseId) ?? { weight: def.base, reps: lo };
-        let prev = Math.max(lo - 2, st.reps - (badDay ? 2 : 0));
-        for (let n = 1; n <= de.targetSets; n++) {
+        const [lo, hi] = def.heavy ? [5, 7] : [8, 11];
+        const st = state.get(de.exerciseId) ?? { weight: def.base, reps: lo, stall: 0 };
+        let prev = Math.max(lo - 2, st.reps - (badDay ? 2 : rng() < 0.35 ? 1 : 0));
+        const setCount = Math.max(2, de.targetSets + (rng() < 0.12 ? -1 : rng() < 0.12 ? 1 : 0));
+        for (let n = 1; n <= setCount; n++) {
           const reps = n === 1 ? prev : Math.max(Math.max(lo - 3, 3), prev - (rng() < 0.5 ? 1 : 0));
           prev = reps;
           sessionSets.push({
@@ -108,8 +109,10 @@ export function generateDemoData(opts: DemoOptions): DemoData {
           });
         }
         if (!badDay) {
-          if (st.reps >= hi) { st.weight += def.inc; st.reps = lo; }
-          else if (rng() < 0.8) st.reps += 1;
+          // Autoregulated double progression: the longer an exercise stalls, the likelier it moves next time.
+          if (st.reps >= hi) { st.weight += def.inc; st.reps = lo; st.stall = 0; }
+          else if (rng() < [0.25, 0.6, 1][Math.min(st.stall, 2)]) { st.reps += 1; st.stall = 0; }
+          else st.stall += 1;
         }
         state.set(de.exerciseId, st);
       });

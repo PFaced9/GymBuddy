@@ -4,6 +4,7 @@ import { SEED_EXERCISES } from "./exercises";
 import { STARTER_SPLITS } from "./splits";
 import { deterministicUuid } from "./ids";
 import { e1rm } from "@/lib/domain/e1rm";
+import { findPrEvents } from "@/lib/domain/pr";
 import { LIMITS } from "@/lib/types";
 
 const now = new Date(2026, 11, 12, 20, 0); // Sat 12 Dec 2026, 20:00 local
@@ -87,5 +88,59 @@ describe("generateDemoData", () => {
       perWeek.set(k, (perWeek.get(k) ?? 0) + 1);
     }
     expect(new Set(perWeek.values()).size).toBeGreaterThan(1);
+  });
+  it("keeps PRs from becoming meaningless (10-50%: double progression makes every rep-up a PR, unchecked inflation was 60-68%)", () => {
+    for (const seed of [7, 8, 9]) {
+      const d = generateDemoData({ ...opts, seed });
+      const start = new Map(d.sessions.map((x) => [x.id, x.startedAt]));
+      const byEx = new Map<string, typeof d.sessionSets>();
+      for (const x of d.sessionSets) byEx.set(x.exerciseId, [...(byEx.get(x.exerciseId) ?? []), x]);
+      let pairs = 0;
+      let withPr = 0;
+      for (const sets of byEx.values()) {
+        const prIds = new Set(
+          findPrEvents(sets.map((x) => ({ id: x.id, startedAt: start.get(x.sessionId)!, setNumber: x.setNumber, weight: x.weight, reps: x.reps }))).map((e) => e.setId),
+        );
+        const perSession = new Map<string, boolean>();
+        for (const x of sets) perSession.set(x.sessionId, (perSession.get(x.sessionId) ?? false) || prIds.has(x.id));
+        pairs += perSession.size;
+        withPr += [...perSession.values()].filter(Boolean).length;
+      }
+      const rate = withPr / pairs;
+      expect(rate, `seed ${seed}`).toBeGreaterThan(0.1);
+      expect(rate, `seed ${seed}`).toBeLessThan(0.5);
+    }
+  });
+  it("shows progress on nearly every exercise and regression on none", () => {
+    for (const seed of [7, 8, 9]) {
+      const d = generateDemoData({ ...opts, seed });
+      const start = new Map(d.sessions.map((x) => [x.id, x.startedAt]));
+      let up = 0;
+      let total = 0;
+      for (const exId of new Set(d.sessionSets.map((x) => x.exerciseId))) {
+        const bySession = new Map<string, number>();
+        for (const x of d.sessionSets.filter((y) => y.exerciseId === exId)) {
+          bySession.set(x.sessionId, Math.max(bySession.get(x.sessionId) ?? 0, e1rm(x.weight, x.reps)));
+        }
+        const series = [...bySession.entries()].sort((a, b) => start.get(a[0])!.localeCompare(start.get(b[0])!)).map((e) => e[1]);
+        const third = Math.max(1, Math.floor(series.length / 3));
+        const first = Math.max(...series.slice(0, third));
+        const last = Math.max(...series.slice(-third));
+        expect(last, `seed ${seed} exercise ${exId}`).toBeGreaterThanOrEqual(first);
+        total += 1;
+        if (last > first) up += 1;
+      }
+      expect(up / total, `seed ${seed}`).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+  it("raises the working weight on bench press at least once in 12 weeks", () => {
+    for (const seed of [7, 8, 9]) {
+      const d = generateDemoData({ ...opts, seed });
+      for (const name of ["Barbell Bench Press"]) {
+        const ex = SEED_EXERCISES.find((e) => e.name === name)!;
+        const weights = new Set(d.sessionSets.filter((x) => x.exerciseId === ex.id).map((x) => x.weight));
+        expect(weights.size, `seed ${seed} ${name}`).toBeGreaterThan(1);
+      }
+    }
   });
 });
