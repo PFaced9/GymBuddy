@@ -1,0 +1,181 @@
+"use client";
+import { useLiveQuery } from "dexie-react-hooks";
+import { ChevronLeft, Plus, Trophy } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { Sheet } from "@/components/shared/sheet";
+import { StatTile } from "@/components/shared/stat-tile";
+import { bestSet, exerciseSessions, lastSessionSets, prMapForExercise } from "@/lib/analytics";
+import { db } from "@/lib/db/dexie";
+import { addExerciseToSession, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
+import { useExercises, useSession, useSetFacts } from "@/lib/db/hooks";
+import { fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
+import { ExerciseCard, type CardContext } from "./exercise-card";
+import { ExercisePicker } from "./exercise-picker";
+
+function useNow(ms = 1000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+const clock = (sec: number) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+};
+
+export function ActiveSession({ sessionId }: { sessionId: string }) {
+  const router = useRouter();
+  const session = useSession(sessionId);
+  const exercises = useExercises();
+  const facts = useSetFacts();
+  const sets = useLiveQuery(() => db.sessionSets.where("sessionId").equals(sessionId).filter((s) => !s.deletedAt).toArray(), [sessionId]);
+  const dayId = session?.splitDayId ?? null;
+  const dayExs = useLiveQuery(async () => (dayId ? db.splitDayExercises.where("splitDayId").equals(dayId).toArray() : []), [dayId]);
+  const day = useLiveQuery(async () => (dayId ? ((await db.splitDays.get(dayId)) ?? null) : null), [dayId]);
+  const now = useNow();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  const ctxByEx = useMemo(() => {
+    const m = new Map<string, CardContext>();
+    if (!facts || !session) return m;
+    for (const id of session.plan) {
+      const target = dayExs?.find((d) => d.exerciseId === id);
+      m.set(id, {
+        last: lastSessionSets(facts, id, session.id),
+        trend: exerciseSessions(facts, id).map((r) => r.bestE1rm),
+        best: bestSet(facts, id),
+        prSetIds: new Set(prMapForExercise(facts, id).keys()),
+        targetSets: target?.targetSets ?? 3,
+        targetReps: target?.targetReps ?? 10,
+      });
+    }
+    return m;
+  }, [facts, session, dayExs]);
+
+  if (session === null) {
+    return <div className="grid min-h-dvh place-items-center p-6"><EmptyState icon="alert" title="Workout not found" body="It may have been discarded." action={{ label: "Back to home", href: "/" }} /></div>;
+  }
+  if (!session || !sets || !facts || !exercises || dayExs === undefined || day === undefined) {
+    return <div className="grid min-h-dvh place-items-center" role="status"><span className="text-sm text-muted">Loading workout…</span></div>;
+  }
+  if (session.endedAt) return <Summary sessionId={sessionId} />;
+
+  const exById = new Map(exercises.map((e) => [e.id, e]));
+  const elapsed = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
+
+  const onFinish = () => {
+    if (sets.length === 0) { setConfirmDiscard(true); return; }
+    void finishSession(sessionId);
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-md">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-bg/95 px-2 py-2 backdrop-blur">
+        <div className="flex min-w-0 items-center gap-1">
+          <Link href="/" aria-label="Back to home — workout stays open" className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-text">
+            <ChevronLeft className="size-6" aria-hidden />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold leading-tight">{day?.name ?? "Workout"}</h1>
+            <p className="text-xs text-muted" aria-live="off">{clock(elapsed)} · {sets.length} {sets.length === 1 ? "set" : "sets"} logged</p>
+          </div>
+        </div>
+        <button type="button" onClick={onFinish} className="min-h-11 shrink-0 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg">
+          Finish
+        </button>
+      </header>
+
+      {confirmDiscard && (
+        <div role="alertdialog" aria-label="Discard empty workout" className="m-2 rounded-2xl border border-border bg-surface p-4">
+          <p className="font-medium">No sets logged yet.</p>
+          <p className="mt-0.5 text-sm text-muted">Discard this workout?</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => { void deleteSession(sessionId).then(() => router.replace("/")); }} className="min-h-11 flex-1 rounded-xl bg-danger/15 text-sm font-semibold text-danger">Discard</button>
+            <button type="button" onClick={() => setConfirmDiscard(false)} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">Keep logging</button>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3 p-2 pb-10">
+        {session.plan.length === 0 && (
+          <EmptyState icon="dumbbell" title="Empty workout" body="Add the first exercise to start logging." />
+        )}
+        {session.plan.map((id) => {
+          const ex = exById.get(id);
+          const ctx = ctxByEx.get(id);
+          if (!ex || !ctx) return null;
+          return (
+            <ExerciseCard
+              key={id}
+              sessionId={sessionId}
+              exercise={ex}
+              ctx={ctx}
+              persisted={sets.filter((s) => s.exerciseId === id)}
+              skipped={session.skipped.includes(id)}
+              onSkip={() => void setExerciseSkipped(sessionId, id, true)}
+              onUnskip={() => void setExerciseSkipped(sessionId, id, false)}
+            />
+          );
+        })}
+        <button type="button" onClick={() => setPickerOpen(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-sm font-medium text-accent-text">
+          <Plus className="size-4" aria-hidden /> Add exercise
+        </button>
+      </div>
+
+      <Sheet open={pickerOpen} onClose={() => setPickerOpen(false)} title="Add exercise">
+        <ExercisePicker
+          exercises={exercises}
+          exclude={new Set(session.plan)}
+          onPick={(id) => { void addExerciseToSession(sessionId, id); setPickerOpen(false); }}
+        />
+      </Sheet>
+    </div>
+  );
+}
+
+function Summary({ sessionId }: { sessionId: string }) {
+  const router = useRouter();
+  const session = useSession(sessionId);
+  const facts = useSetFacts();
+  const exercises = useExercises();
+  if (!session || !facts || !exercises) return null;
+  const mine = facts.filter((f) => f.sessionId === sessionId);
+  const volume = mine.reduce((a, f) => a + f.volume, 0);
+  const exName = new Map(exercises.map((e) => [e.id, e.name]));
+  const prLines = [...new Set(mine.map((f) => f.exerciseId))].flatMap((exId) => {
+    const prs = prMapForExercise(facts, exId);
+    const hit = mine.filter((f) => f.exerciseId === exId && prs.has(f.setId));
+    if (hit.length === 0) return [];
+    const top = hit.reduce((a, b) => (b.e1rm > a.e1rm ? b : a));
+    return [{ exId, text: `${exName.get(exId) ?? "Exercise"} — ${fmtWeight(top.weight)}×${top.reps}` }];
+  });
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-4 p-4">
+      <div>
+        <h1 className="text-2xl font-semibold">Workout saved</h1>
+        <p className="text-sm text-muted">Nice work. Everything is stored on this device.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile label="Sets" value={String(mine.length)} />
+        <StatTile label="Volume" value={fmtVolume(volume)} />
+        <StatTile label="Duration" value={fmtDuration(session.startedAt, session.endedAt)} />
+        <StatTile label="PRs" value={String(prLines.length)} />
+      </div>
+      {prLines.length > 0 && (
+        <ul className="rounded-2xl border border-border bg-surface p-4 text-sm">
+          {prLines.map((p) => <li key={p.exId} className="flex items-center gap-2 py-1"><Trophy className="size-4 shrink-0 text-accent-text" aria-hidden />{p.text}</li>)}
+        </ul>
+      )}
+      <button type="button" onClick={() => router.push("/")} className="min-h-14 rounded-2xl bg-accent text-base font-bold text-accent-fg">Done</button>
+    </div>
+  );
+}
