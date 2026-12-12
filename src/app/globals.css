@@ -1,26 +1,82 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------- Design tokens (dark default; light via [data-theme="light"]) ---------- */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --surface: #14181d;      /* card + chart surface (palette validated against this) */
+  --surface-2: #1c2128;
+  --border: #2a313a;
+  --text: #f2f5f7;
+  --muted: #9aa6b2;
+  --accent: #c6f135;       /* the one UI accent: primary actions, PR marks, active nav */
+  --accent-fg: #0b0d10;    /* text on accent */
+  --accent-text: #c6f135;  /* accent when used as text/outline */
+  --danger: #ff5c5c;       /* status only */
+  --good: #0aac23; --serious: #f18a59; /* fixed status steps (never themed), always paired with icon + label */
+  /* Categorical chart series, fixed order, validated (dataviz) on --surface */
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
+  /* Sequential (blue) for the consistency heatmap, low -> high */
+  --heat-0: #1c2128; --heat-1: #0f4a96; --heat-2: #1b64be; --heat-3: #338ced; --heat-4: #84b9f3;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafaf7;
+  --surface: #ffffff;
+  --surface-2: #f1f2ee;
+  --border: #dadcd4;
+  --text: #0b0d10;
+  --muted: #5b6670;
+  --accent: #c6f135;
+  --accent-fg: #0b0d10;
+  --accent-text: #4d7c0f;
+  --danger: #c62828;
+  --good: #0aac23; --serious: #f18a59;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
+  --heat-0: #f1f2ee; --heat-1: #cce3fd; --heat-2: #84b9f3; --heat-3: #257de0; --heat-4: #0e3d7e;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html { background: var(--bg); }
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums; /* numbers align everywhere */
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
+}
+/* Big standalone figures read better with proportional digits; tables/inputs stay tabular. */
+.fig { font-variant-numeric: proportional-nums; }
+
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+input[type="text"] { font-variant-numeric: tabular-nums; }
+
+/* Recharts: recessive hairline grid/axes, text tokens only */
+.recharts-cartesian-grid line { stroke: var(--border); stroke-width: 1; }
+.recharts-cartesian-axis-tick-value { fill: var(--muted); font-size: 12px; }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: var(--border); }
+.recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
