@@ -44,6 +44,17 @@ describe("WeekCard", () => {
     expect(out).not.toContain("to growth");
   });
 
+  it("a bodyweight-only week says its workouts happened and that they are not scored", () => {
+    const out = card(week({ volume: 0, sessions: 2, prs: 0 }));
+    expect(out).toContain("2 workouts");
+    expect(out).toContain("Not scored");
+    expect(out).not.toContain("Nothing yet");
+  });
+
+  it("shows a growth delta of 1,000 kg or more with a thousands separator", () => {
+    expect(card(week({ volume: 12000, base: 10000, inProgress: true }))).toContain("+2,000 kg");
+  });
+
   it("shows sessions and PRs", () => {
     const out = card(week({ volume: 1220, base: 1100, inProgress: true, sessions: 3, prs: 4 }));
     expect(out).toContain("3 workouts");
@@ -70,6 +81,12 @@ describe("WeekList", () => {
     expect(out).toContain("Growth");
     expect(out).toContain("+10.0%");
     expect(out).toContain("7–13 Dec");
+  });
+
+  it("calls a bodyweight-only week not scored, never a rest week", () => {
+    const out = renderToStaticMarkup(createElement(WeekList, { weeks: [week({ weekStart: "2026-12-07", volume: 0, sessions: 2, prs: 0 })] }));
+    expect(out).toContain("Not scored");
+    expect(out).not.toContain("Rest week");
   });
 
   it("keeps rest weeks visible and marks the first trained week", () => {
@@ -127,6 +144,12 @@ describe("Movers", () => {
   it("explains an empty list instead of showing nothing", () => {
     const out = renderToStaticMarkup(createElement(Movers, { growing: [], down: [], same: 0, names }));
     expect(out).toContain("two finished sessions");
+  });
+
+  it("when every lift held steady it says so instead of claiming there is nothing to compare", () => {
+    const out = renderToStaticMarkup(createElement(Movers, { growing: [], down: [], same: 2, names }));
+    expect(out).toContain("2 lifts held steady");
+    expect(out).not.toContain("Nothing to compare yet");
   });
 
   it("mentions lifts that held steady", () => {

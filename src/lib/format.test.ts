@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { fmtPct, fmtSignedKg, fmtTotal, fmtVolume, fmtWeekRange, volumeParts } from "./format";
 
+describe("fmtSignedKg thousands", () => {
+  it("groups thousands like the totals beside it", () => {
+    expect(fmtSignedKg(2000)).toBe("+2,000 kg");
+    expect(fmtSignedKg(-12345.5)).toBe("−12,345.5 kg");
+  });
+});
+
 describe("fmtSignedKg", () => {
   it("signs gains and losses with a real minus", () => {
     expect(fmtSignedKg(70)).toBe("+70 kg");

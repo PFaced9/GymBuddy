@@ -29,7 +29,7 @@ export function WeekList({ weeks }: { weeks: readonly WeekProgress[] }) {
                 ) : c && c.verdict !== null && c.pct !== null ? (
                   <VerdictBadge verdict={c.verdict} detail={fmtPct(c.pct)} />
                 ) : (
-                  <span className="text-xs font-medium text-muted">{w.volume > 0 ? "First week" : "Rest week"}</span>
+                  <span className="text-xs font-medium text-muted">{w.volume > 0 ? "First week" : w.sessions > 0 ? "Not scored" : "Rest week"}</span>
                 )}
               </span>
             </div>

@@ -25,7 +25,9 @@ function Group({ title, items, names }: { title: string; items: readonly Mover[]
 /** Lifts whose latest finished session beat (or fell short of) the one before, from the last 30 days. */
 export function Movers({ growing, down, same, names }: { growing: readonly Mover[]; down: readonly Mover[]; same: number; names: ReadonlyMap<string, string> }) {
   if (growing.length === 0 && down.length === 0) {
-    return <p className="card p-4 text-sm text-muted">Nothing to compare yet. A lift needs two finished sessions in the last 30 days.</p>;
+    return same > 0
+      ? <p className="card p-4 text-sm text-muted">{`${same} ${same === 1 ? "lift" : "lifts"} held steady (within ±2%). None grew or dropped.`}</p>
+      : <p className="card p-4 text-sm text-muted">Nothing to compare yet. A lift needs two finished sessions in the last 30 days.</p>;
   }
   return (
     <div className="flex flex-col gap-4">

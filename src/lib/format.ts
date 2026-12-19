@@ -3,8 +3,8 @@ import { addDays, format, parseISO } from "date-fns";
 /** 60 -> "60", 62.5 -> "62.5" (never "62.50"). */
 export const fmtWeight = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
 
-/** +70 -> "+70 kg", -2.5 -> "−2.5 kg" (real minus sign), 0 -> "0 kg". */
-export const fmtSignedKg = (n: number): string => (n === 0 ? "0 kg" : `${n > 0 ? "+" : "−"}${fmtWeight(Math.abs(n))} kg`);
+/** +70 -> "+70 kg", -2.5 -> "−2.5 kg" (real minus sign), +2000 -> "+2,000 kg", 0 -> "0 kg". */
+export const fmtSignedKg = (n: number): string => (n === 0 ? "0 kg" : `${n > 0 ? "+" : "−"}${fmtTotal(Math.abs(n))} kg`);
 
 /** A fraction as a signed percent with one decimal: 0.0833 -> "+8.3%", -0.04 -> "−4.0%", ~0 -> "0%". */
 export function fmtPct(p: number): string {

@@ -38,7 +38,7 @@ export function WeekCard({ week }: { week: WeekProgress }) {
               <p className="text-sm font-medium">{fmtTotal(c.toGrowth ?? 0)} kg to growth</p>
             )
           ) : (
-            <p className="text-sm font-medium text-muted">{week.volume > 0 ? "First week" : "Nothing yet"}</p>
+            <p className="text-sm font-medium text-muted">{week.volume > 0 ? "First week" : week.sessions > 0 ? "Not scored" : "Nothing yet"}</p>
           )}
         </div>
       </div>
