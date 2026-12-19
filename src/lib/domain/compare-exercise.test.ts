@@ -51,6 +51,12 @@ describe("compareExercise", () => {
     expect(compareExercise(one(856.8), one(840))?.verdict).toBe("same");
   });
 
+  it("keeps progress short of full until growth is actually earned", () => {
+    expect(compareExercise(one(500), BASE_500)?.progress).toBeLessThan(1);
+    expect(compareExercise(one(510), BASE_500)?.progress).toBeLessThan(1); // exactly +2% is still "same"
+    expect(compareExercise(one(511), BASE_500)?.progress).toBe(1);
+  });
+
   it("scores nothing when last time had no weight (bodyweight)", () => {
     const cmp = compareExercise(TODAY, [{ weight: 0, reps: 12 }]);
     expect(cmp).toMatchObject({ verdict: null, pct: null, progress: null, toGrowth: null, lastTotal: 0 });

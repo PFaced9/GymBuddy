@@ -41,7 +41,7 @@ export interface ExerciseComparison {
   delta: number; // currentTotal - lastTotal
   pct: number | null; // delta / lastTotal, 4 dp; null when lastTotal <= 0 (not scored)
   verdict: ExerciseVerdict | null; // null exactly when pct is null
-  progress: number | null; // 0..1 toward beating last time by the growth band
+  progress: number | null; // 0..1 toward growth (last total + band); 1 only once the verdict is "growth"
   toGrowth: number | null; // whole kg still needed for "growth"; 0 once reached
   setCountDelta: number;
   topWeightDelta: number;
@@ -86,7 +86,8 @@ export function compareExercise(
     ...base,
     pct: roundTo(delta / lastTotal, 4),
     verdict: verdictFor(delta, lastTotal),
-    progress: Math.min(1, Math.max(0, currentTotal / (lastTotal * (1 + GROWTH_BAND)))),
+    // Capped just under full until growth is earned, so an exact +2% ("same") never shows a full bar.
+    progress: verdictFor(delta, lastTotal) === "growth" ? 1 : Math.min(0.99, Math.max(0, currentTotal / (lastTotal * (1 + GROWTH_BAND)))),
     toGrowth,
   };
 }

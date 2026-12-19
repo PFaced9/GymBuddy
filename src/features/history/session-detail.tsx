@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatTile } from "@/components/shared/stat-tile";
+import { VerdictChips } from "@/components/shared/verdict-chips";
 import { VerdictLine } from "@/components/shared/verdict-line";
 import { prMapForExercise, sessionExerciseVerdicts } from "@/lib/analytics";
 import { deleteSession } from "@/lib/db/actions";
@@ -53,9 +54,12 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
       ) : (
         detail.groups.map((g) => (
           <section key={g.id} className="rounded-2xl border border-border bg-surface p-4" aria-label={g.name}>
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <h2 className="min-w-0 font-semibold"><Link href={`/exercises?id=${g.id}`} className="hover:underline">{g.name}</Link></h2>
-              <VerdictLine compare={g.compare} />
+            <div className="mb-2">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="min-w-0 font-semibold"><Link href={`/exercises?id=${g.id}`} className="hover:underline">{g.name}</Link></h2>
+                <VerdictLine compare={g.compare} />
+              </div>
+              <VerdictChips compare={g.compare} />
             </div>
             <ol className="divide-y divide-border text-sm">
               {g.sets.map((s, i) => (

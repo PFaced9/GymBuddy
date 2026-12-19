@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { e1rm } from "@/lib/domain/e1rm";
-import { exerciseSessions, sessionExerciseVerdicts, type SetFact } from "./index";
+import { exerciseSessions, exerciseVolumeTrend, sessionExerciseVerdicts, type SetFact } from "./index";
 
 let n = 0;
 const fact = (sessionId: string, startedAt: string, exerciseId: string, setNumber: number, weight: number, reps: number): SetFact => ({
@@ -31,6 +31,16 @@ describe("exerciseSessions verdict", () => {
   it("compares an old session to its own predecessor, not to the latest session", () => {
     const s2 = exerciseSessions(bench, "bench").find((r) => r.sessionId === "s2");
     expect(s2?.compare?.lastTotal).toBe(840);
+  });
+});
+
+describe("exerciseVolumeTrend", () => {
+  it("is total weight x reps per session, oldest first", () => {
+    expect(exerciseVolumeTrend(bench, "bench")).toEqual([840, 910, 400]);
+  });
+
+  it("can leave out the open session so a partial workout does not look like a crash", () => {
+    expect(exerciseVolumeTrend(bench, "bench", "s3")).toEqual([840, 910]);
   });
 });
 

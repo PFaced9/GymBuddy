@@ -27,7 +27,7 @@ describe("GrowthStrip", () => {
 
   it("only chases while below last time: no Down, no Same, kg left to beat", () => {
     const out = html(TODAY.slice(0, 1), LAST);
-    expect(out).toContain("to beat last time");
+    expect(out).toContain("to growth");
     expect(out).not.toContain("Down");
     expect(out).not.toContain("Same");
     expect(out).not.toContain("Growth");
@@ -35,9 +35,16 @@ describe("GrowthStrip", () => {
 
   it("shows nothing negative before the first set is ticked", () => {
     const out = html([], LAST);
-    expect(out).toContain("857 kg to beat last time");
+    expect(out).toContain("857 kg to growth");
     expect(out).not.toContain("Top weight");
     expect(out).not.toContain("e1RM");
+  });
+
+  it("past last time but inside the band asks for growth, never to beat last time", () => {
+    const out = html([{ weight: 850, reps: 1 }], [{ weight: 840, reps: 1 }]);
+    expect(out).toContain("7 kg to growth");
+    expect(out).toContain("last 840 kg");
+    expect(out).not.toContain("to beat last time");
   });
 
   it("tags an extra set", () => {

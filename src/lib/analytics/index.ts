@@ -129,6 +129,11 @@ export function exerciseSessions(
   return from ? rows.filter((r) => inRange(r.startedAt, from, null)) : rows;
 }
 
+/** Total weight x reps per session for the exercise, oldest first; pass the open session's id to leave its partial total out. */
+export function exerciseVolumeTrend(facts: readonly SetFact[], exerciseId: string, excludeSessionId?: string): number[] {
+  return exerciseSessions(facts, exerciseId).filter((r) => r.sessionId !== excludeSessionId).map((r) => r.volume);
+}
+
 /** One verdict per exercise done in a session (order of first appearance), each against that exercise's previous session. */
 export function sessionExerciseVerdicts(
   facts: readonly SetFact[], sessionId: string,

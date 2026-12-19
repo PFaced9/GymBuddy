@@ -7,8 +7,9 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Sheet } from "@/components/shared/sheet";
 import { StatTile } from "@/components/shared/stat-tile";
+import { VerdictChips } from "@/components/shared/verdict-chips";
 import { VerdictLine } from "@/components/shared/verdict-line";
-import { bestSet, exerciseSessions, lastSessionSets, prMapForExercise, sessionExerciseVerdicts } from "@/lib/analytics";
+import { bestSet, exerciseVolumeTrend, lastSessionSets, prMapForExercise, sessionExerciseVerdicts } from "@/lib/analytics";
 import { db } from "@/lib/db/dexie";
 import { addExerciseToSession, createExercise, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
 import { useExercises, useSession, useSetFacts } from "@/lib/db/hooks";
@@ -66,7 +67,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
       const target = dayExs?.find((d) => d.exerciseId === id);
       m.set(id, {
         last: lastSessionSets(facts, id, session.id),
-        trend: exerciseSessions(facts, id).map((r) => r.volume),
+        trend: exerciseVolumeTrend(facts, id, session.id), // without today: a half-logged workout is not a crash
         best: bestSet(facts, id),
         prTypes: prMapForExercise(facts, id),
         targetSets: target?.targetSets ?? 3,
@@ -200,9 +201,12 @@ function Summary({ sessionId }: { sessionId: string }) {
           </h2>
           <ul className="mt-1 divide-y divide-border">
             {verdicts.map((v) => (
-              <li key={v.exerciseId} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm">
-                <span className="min-w-0 truncate font-medium">{exName.get(v.exerciseId) ?? "Exercise"}</span>
-                <VerdictLine compare={v.compare} />
+              <li key={v.exerciseId} className="py-2 text-sm">
+                <div className="flex min-h-9 items-center justify-between gap-3">
+                  <span className="min-w-0 truncate font-medium">{exName.get(v.exerciseId) ?? "Exercise"}</span>
+                  <VerdictLine compare={v.compare} />
+                </div>
+                <VerdictChips compare={v.compare} />
               </li>
             ))}
           </ul>
