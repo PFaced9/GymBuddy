@@ -1,0 +1,5 @@
+# The web app doesn't need the Android wrapper or native build output.
+android/
+.next-native/
+.next-web/
+.env*
