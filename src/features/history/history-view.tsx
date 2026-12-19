@@ -31,7 +31,7 @@ const col = createColumnHelper<typeof features, Row>();
 const RIGHT_ALIGNED = new Set(["exercises", "sets", "volume", "minutes", "prs"]);
 const EMPTY_ROWS: Row[] = [];
 const columns = col.columns([
-  col.accessor("startedAt", { header: "Date", sortFn: "basic", cell: ({ row }) => <Link href={`/history/${row.original.id}`} className="font-medium hover:underline">{fmtDay(row.original.startedAt)}</Link> }),
+  col.accessor("startedAt", { header: "Date", sortFn: "basic", cell: ({ row }) => <Link href={`/history?id=${row.original.id}`} className="font-medium hover:underline">{fmtDay(row.original.startedAt)}</Link> }),
   col.accessor("day", { header: "Day", sortFn: "basic" }),
   col.accessor("exercises", { header: "Exercises", sortFn: "basic" }),
   col.accessor("sets", { header: "Sets", sortFn: "basic" }),
@@ -122,7 +122,7 @@ export function HistoryView() {
             <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
               {rows.map((r) => (
                 <li key={r.id}>
-                  <Link href={`/history/${r.id}`} className="flex min-h-14 items-center justify-between px-4 py-2">
+                  <Link href={`/history?id=${r.id}`} className="flex min-h-14 items-center justify-between px-4 py-2">
                     <span>
                       <span className="flex items-center gap-2 font-medium">{r.day}{r.prs > 0 && <PRBadge label={String(r.prs)} />}</span>
                       <span className="text-xs text-muted">{fmtDay(r.startedAt)} · {r.sets} sets · {fmtVolume(r.volume)} · {fmtDuration(r.startedAt, r.endedAt)}</span>

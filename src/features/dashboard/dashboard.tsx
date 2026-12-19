@@ -102,7 +102,7 @@ export function Dashboard() {
                     <li key={`${p.sessionId}:${p.exerciseId}`} className="relative pb-4 pl-5 last:pb-0">
                       <span className="absolute -left-[5px] top-1.5 size-2.5 rounded-full border-2 border-surface bg-accent" aria-hidden />
                       <p className="flex items-center gap-2 text-sm">
-                        <Link href={`/exercises/${p.exerciseId}`} className="font-medium hover:underline">{view.exName.get(p.exerciseId)}</Link>
+                        <Link href={`/exercises?id=${p.exerciseId}`} className="font-medium hover:underline">{view.exName.get(p.exerciseId)}</Link>
                         <PRBadge label={p.type === "e1rm" ? "e1RM" : "Weight"} />
                       </p>
                       <p className="text-xs text-muted">{fmtWeight(p.weight)} × {p.reps} · e1RM {fmtWeight(Math.round(p.e1rm * 10) / 10)} · {fmtDay(p.startedAt)}</p>

@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft, Trophy } from "lucide-react";
+import { ChevronLeft, Timer, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -8,7 +8,7 @@ import { StatTile } from "@/components/shared/stat-tile";
 import { prMapForExercise } from "@/lib/analytics";
 import { deleteSession } from "@/lib/db/actions";
 import { useExercises, useSession, useSetFacts, useSplits } from "@/lib/db/hooks";
-import { fmtDay, fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
+import { fmtClock, fmtDay, fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
 
 export function SessionDetail({ sessionId }: { sessionId: string }) {
   const router = useRouter();
@@ -51,13 +51,17 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
       ) : (
         detail.groups.map((g) => (
           <section key={g.id} className="rounded-2xl border border-border bg-surface p-4" aria-label={g.name}>
-            <h2 className="mb-2 font-semibold"><Link href={`/exercises/${g.id}`} className="hover:underline">{g.name}</Link></h2>
+            <h2 className="mb-2 font-semibold"><Link href={`/exercises?id=${g.id}`} className="hover:underline">{g.name}</Link></h2>
             <ol className="divide-y divide-border text-sm">
               {g.sets.map((s, i) => (
-                <li key={s.setId} className="flex items-center justify-between py-2">
-                  <span className="w-6 text-muted">{i + 1}</span>
-                  <span className="flex-1 font-medium">{fmtWeight(s.weight)} kg × {s.reps}</span>
-                  {s.pr && <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text"><Trophy className="size-3.5" aria-hidden /> PR</span>}
+                <li key={s.setId} className="py-2">
+                  <div className="flex items-center justify-between">
+                    <span className="w-6 text-muted">{i + 1}</span>
+                    <span className="flex-1 font-medium">{fmtWeight(s.weight)} kg × {s.reps}</span>
+                    {s.restSec !== null && <span className="mr-3 inline-flex items-center gap-1 text-xs text-muted"><Timer className="size-3.5" aria-hidden /><span className="sr-only">Rested </span>{fmtClock(s.restSec)}</span>}
+                    {s.pr && <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text"><Trophy className="size-3.5" aria-hidden /> PR</span>}
+                  </div>
+                  {s.note && <p className="pl-6 pt-0.5 text-sm italic text-muted">“{s.note}”</p>}
                 </li>
               ))}
             </ol>

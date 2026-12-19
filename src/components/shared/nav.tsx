@@ -2,7 +2,9 @@
 import { Activity, Dumbbell, Ellipsis, HardDrive, History, House, LayoutDashboard, ListChecks, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
+import { readMode } from "@/lib/db/dexie";
 
 const active = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`));
 
@@ -20,12 +22,13 @@ const BOTTOM = [
   { href: "/", label: "Home", Icon: House },
   { href: "/history", label: "History", Icon: History },
   { href: "/exercises", label: "Exercises", Icon: Dumbbell },
-  { href: "/friends", label: "Friends", Icon: Users },
+  { href: "/splits", label: "Splits", Icon: ListChecks },
   { href: "/settings", label: "More", Icon: Ellipsis },
 ] as const;
 
 export function Sidebar() {
   const path = usePathname();
+  const mode = useSyncExternalStore(() => () => {}, readMode, () => "real" as const);
   return (
     <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface px-3 py-5 lg:flex">
       <p className="px-3 pb-6 text-lg font-bold tracking-tight">Gym<span className="text-accent-text">Buddy</span></p>
@@ -46,7 +49,7 @@ export function Sidebar() {
         ))}
       </nav>
       <p className="flex items-center gap-2 px-3 text-xs text-muted">
-        <HardDrive className="size-4" aria-hidden /> Demo data · stored in this browser
+        <HardDrive className="size-4" aria-hidden /> {mode === "demo" ? "Demo data" : "Your data"} · stored on this device
       </p>
     </aside>
   );
@@ -54,7 +57,7 @@ export function Sidebar() {
 
 export function BottomNav() {
   const path = usePathname();
-  if (path.startsWith("/session/")) return null; // minimal chrome while logging
+  if (path === "/session") return null; // minimal chrome while logging
   return (
     <nav
       aria-label="Main"

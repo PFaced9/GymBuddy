@@ -47,7 +47,7 @@ export function ExerciseList({ selectedId, compact = false }: { selectedId?: str
           {rows.map(({ e, trend, best }) => (
             <li key={e.id}>
               <Link
-                href={`/exercises/${e.id}`}
+                href={`/exercises?id=${e.id}`}
                 aria-current={selectedId === e.id ? "page" : undefined}
                 className={cn("flex min-h-14 items-center justify-between gap-3 px-4 py-2", selectedId === e.id ? "bg-surface-2" : "hover:bg-surface-2")}
               >

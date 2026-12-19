@@ -11,7 +11,7 @@ const ExerciseProgression = dynamic(() => import("./exercise-progression").then(
   loading: () => <div className="p-8 text-sm text-muted" role="status">Loading…</div>,
 });
 
-/** /exercises and /exercises/[id]. Phone: list OR light glance. Laptop: list on the left, full progression on the right. */
+/** /exercises and /exercises?id=…. Phone: list OR light glance. Laptop: list on the left, full progression on the right. */
 export function ExercisesScreen({ selectedId }: { selectedId?: string }) {
   const desktop = useIsDesktop();
   if (desktop === null) return <div className="p-4 text-sm text-muted" role="status">Loading…</div>;
