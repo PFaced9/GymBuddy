@@ -3,7 +3,7 @@
 const VERSION = "v1";
 const PAGES = `gb-pages-${VERSION}`;
 const ASSETS = `gb-assets-${VERSION}`;
-const ROUTES = ["/", "/session", "/splits", "/history", "/exercises", "/muscles", "/settings"];
+const ROUTES = ["/", "/session", "/splits", "/history", "/exercises", "/muscles", "/progress", "/settings"];
 const SLOW_MS = 3000; // on a weak gym connection, fall back to the saved page rather than hang
 
 self.addEventListener("install", (event) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtPct, fmtSignedKg, fmtVolume, volumeParts } from "./format";
+import { fmtPct, fmtSignedKg, fmtVolume, fmtWeekRange, volumeParts } from "./format";
 
 describe("fmtSignedKg", () => {
   it("signs gains and losses with a real minus", () => {
@@ -34,5 +34,17 @@ describe("volumeParts", () => {
   it("keeps fmtVolume as the joined form", () => {
     expect(fmtVolume(9074)).toBe("9,074 kg");
     expect(fmtVolume(12_450)).toBe("12.5 t");
+  });
+});
+
+describe("fmtWeekRange", () => {
+  it("shows a Monday-Sunday week inside one month compactly", () => {
+    expect(fmtWeekRange("2026-12-07")).toBe("7–13 Dec");
+  });
+  it("names both months when the week spans two", () => {
+    expect(fmtWeekRange("2026-11-30")).toBe("30 Nov–6 Dec");
+  });
+  it("handles the year boundary", () => {
+    expect(fmtWeekRange("2026-12-28")).toBe("28 Dec–3 Jan");
   });
 });

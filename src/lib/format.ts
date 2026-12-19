@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { addDays, format, parseISO } from "date-fns";
 
 /** 60 -> "60", 62.5 -> "62.5" (never "62.50"). */
 export const fmtWeight = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
@@ -43,4 +43,11 @@ export function fmtClock(totalSec: number): string {
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** "2026-12-07" (a Monday) -> "7–13 Dec"; spans name both months: "30 Nov–6 Dec". */
+export function fmtWeekRange(weekStart: string): string {
+  const from = parseISO(weekStart);
+  const to = addDays(from, 6);
+  return from.getMonth() === to.getMonth() ? `${format(from, "d")}–${format(to, "d MMM")}` : `${format(from, "d MMM")}–${format(to, "d MMM")}`;
 }

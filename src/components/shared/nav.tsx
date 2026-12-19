@@ -1,5 +1,5 @@
 "use client";
-import { Activity, Dumbbell, Ellipsis, HardDrive, History, House, LayoutDashboard, ListChecks, Settings } from "lucide-react";
+import { Activity, Dumbbell, Ellipsis, HardDrive, History, House, LayoutDashboard, ListChecks, Settings, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
@@ -10,6 +10,7 @@ const active = (path: string, href: string) => (href === "/" ? path === "/" : pa
 
 const SIDEBAR = [
   { href: "/", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/progress", label: "Progress", Icon: TrendingUp },
   { href: "/exercises", label: "Exercises", Icon: Dumbbell },
   { href: "/muscles", label: "Muscles", Icon: Activity },
   { href: "/history", label: "History", Icon: History },
@@ -19,10 +20,10 @@ const SIDEBAR = [
 
 const BOTTOM = [
   { href: "/", label: "Home", Icon: House },
+  { href: "/progress", label: "Progress", Icon: TrendingUp },
   { href: "/history", label: "History", Icon: History },
   { href: "/exercises", label: "Exercises", Icon: Dumbbell },
-  { href: "/splits", label: "Splits", Icon: ListChecks },
-  { href: "/settings", label: "More", Icon: Ellipsis },
+  { href: "/settings", label: "More", Icon: Ellipsis }, // Splits lives under More
 ] as const;
 
 export function Sidebar() {
