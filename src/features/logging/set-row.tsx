@@ -1,8 +1,8 @@
 "use client";
-import { ArrowDown, ArrowUp, Check, Equal, MessageSquarePlus, MessageSquareText, Timer, Trophy } from "lucide-react";
+import { Check, MessageSquarePlus, MessageSquareText, Timer, Trophy } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
-import { compareSet, type SetComparison, type SetRef } from "@/lib/domain/compare";
+import type { SetRef } from "@/lib/domain/compare";
 import type { PrType } from "@/lib/domain/pr";
 import { fmtClock, fmtWeight } from "@/lib/format";
 import { LIMITS } from "@/lib/types";
@@ -30,28 +30,9 @@ interface Props {
   onToggle: () => void;
 }
 
-const sign = (n: number) => (n > 0 ? "+" : "−");
-
-/** "+2.5 kg · +1 rep", "−1 rep", or "Same as last". Sign and arrow carry the meaning, colour only reinforces it. */
-export function describeDelta(c: SetComparison): string {
-  const parts: string[] = [];
-  if (c.weightDelta !== 0) parts.push(`${sign(c.weightDelta)}${fmtWeight(Math.abs(c.weightDelta))} kg`);
-  if (c.repsDelta !== 0) parts.push(`${sign(c.repsDelta)}${Math.abs(c.repsDelta)} ${Math.abs(c.repsDelta) === 1 ? "rep" : "reps"}`);
-  return parts.length ? parts.join(" · ") : "Same as last";
-}
-
-const VERDICT = {
-  up: { Icon: ArrowUp, cls: "text-accent-text" },
-  same: { Icon: Equal, cls: "text-muted" },
-  down: { Icon: ArrowDown, cls: "text-[var(--serious)]" },
-} as const;
-
-/** One set: [#] [- weight +] [- reps +] [check], then a line with last time, the delta, PR, rest taken and a note. */
+/** One set: [#] [- weight +] [- reps +] [check], then a line with last time, PR, rest taken and a note. The verdict lives on the exercise card, not per set. */
 export function SetRow({ index, row, last, pr, onWeight, onReps, onNote, onToggle }: Props) {
   const [noteOpen, setNoteOpen] = useState(false);
-  const cmp = compareSet(row, last);
-  const showDelta = cmp && (row.done || cmp.verdict !== "same");
-  const V = cmp ? VERDICT[cmp.verdict] : null;
   const hasNote = row.note.trim().length > 0;
 
   return (
@@ -82,11 +63,6 @@ export function SetRow({ index, row, last, pr, onWeight, onReps, onNote, onToggl
 
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-0.5 pl-5 pr-1 text-xs text-muted">
         <span>{last ? <>Last <span className="font-medium text-text">{fmtWeight(last.weight)}×{last.reps}</span></> : "No history"}</span>
-        {showDelta && cmp && V && (
-          <span className={cn("inline-flex items-center gap-1 font-semibold", V.cls)}>
-            <V.Icon className="size-3.5" aria-hidden /> {describeDelta(cmp)}
-          </span>
-        )}
         {row.done && pr && (
           <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 font-bold text-accent-fg">
             <Trophy className="size-3" aria-hidden /> {pr === "e1rm" ? "e1RM PR" : "Weight PR"}

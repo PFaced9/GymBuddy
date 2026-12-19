@@ -65,7 +65,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
       const target = dayExs?.find((d) => d.exerciseId === id);
       m.set(id, {
         last: lastSessionSets(facts, id, session.id),
-        trend: exerciseSessions(facts, id).map((r) => r.bestE1rm),
+        trend: exerciseSessions(facts, id).map((r) => r.volume),
         best: bestSet(facts, id),
         prTypes: prMapForExercise(facts, id),
         targetSets: target?.targetSets ?? 3,

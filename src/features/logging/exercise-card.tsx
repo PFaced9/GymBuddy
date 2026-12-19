@@ -5,17 +5,19 @@ import { PRBadge } from "@/components/shared/pr-badge";
 import { Sparkline } from "@/components/shared/sparkline";
 import { removeSet, setSetNote, upsertSet } from "@/lib/db/actions";
 import { newId } from "@/lib/id";
-import { referenceSet } from "@/lib/domain/compare";
+import { compareExercise, referenceSet } from "@/lib/domain/compare";
 import type { PrType } from "@/lib/domain/pr";
 import { restTakenSec } from "@/lib/domain/rest";
-import { fmtDay, fmtSets, fmtWeight } from "@/lib/format";
+import { fmtDay, fmtWeight } from "@/lib/format";
 import { primeRestAlert } from "@/lib/rest-alert";
 import { LIMITS, type Exercise, type SessionSet } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { GrowthStrip } from "./growth-strip";
 import { SetRow, type RowState } from "./set-row";
 
 export interface CardContext {
   last: { startedAt: string; sets: { weight: number; reps: number; note: string }[] } | null;
-  trend: number[]; // best e1RM per session, oldest -> newest
+  trend: number[]; // total weight x reps per session, oldest -> newest
   best: { weight: number; reps: number } | null;
   prTypes: ReadonlyMap<string, PrType>; // set id -> kind of PR (over the whole history, including this session)
   targetSets: number;
@@ -56,6 +58,8 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
   const [error, setError] = useState<string | null>(null);
   const doneCount = rows.filter((r) => r.done).length;
   const hasPr = persisted.some((s) => ctx.prTypes.has(s.id));
+  // Only ticked sets count toward the verdict; it recomputes on every tick/untick, so it can never get stuck.
+  const cmp = compareExercise(rows.filter((r) => r.done), ctx.last?.sets ?? null);
 
   const persist = (row: RowState, i: number) =>
     upsertSet({
@@ -129,18 +133,29 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
             </button>
           )}
         </div>
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-sm text-muted">
-            {ctx.last ? <>{fmtDay(ctx.last.startedAt)}: <span className="text-text">{fmtSets(ctx.last.sets)}</span></> : "First time — no history yet"}
-          </p>
-          <Sparkline values={ctx.trend.slice(-10)} label={`${exercise.name} estimated 1RM trend`} />
-        </div>
+        {ctx.last && (
+          <>
+            <div className="mt-1 flex items-center justify-between gap-3">
+              <p className="text-xs font-medium text-muted">Last · {fmtDay(ctx.last.startedAt)}</p>
+              <Sparkline values={ctx.trend.slice(-10)} label={`${exercise.name} total weight times reps trend`} />
+            </div>
+            <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Last session sets">
+              {ctx.last.sets.map((s, i) => (
+                <li key={i} className={cn("rounded-lg bg-surface-2 px-2 py-1 text-sm font-medium", i >= rows.length && "opacity-40")}>
+                  {fmtWeight(s.weight)}×{s.reps}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {ctx.best && (
           <p className="mt-0.5 text-xs text-muted">Best set {fmtWeight(ctx.best.weight)}×{ctx.best.reps}</p>
         )}
       </header>
 
-      <ul className="mt-1 flex flex-col gap-1">
+      <GrowthStrip cmp={cmp} />
+
+      <ul className="mt-2 flex flex-col gap-1">
         {rows.map((row, i) => (
           <SetRow
             key={row.id}
