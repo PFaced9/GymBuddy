@@ -22,16 +22,24 @@ export function GrowthStrip({ cmp }: { cmp: ExerciseComparison | null }) {
 
   return (
     <div className="mx-2 mt-2 rounded-xl bg-surface-2 px-3 py-2.5" aria-label="Compared with last session">
-      <div className="flex items-center justify-between gap-3">
-        <p className="min-w-0">
-          <span className="fig text-2xl font-semibold leading-none">{fmtWeight(Math.round(cmp.currentTotal * 10) / 10)}</span>
-          <span className="text-sm text-muted"> kg · last {fmtWeight(Math.round(cmp.lastTotal * 10) / 10)} kg</span>
-        </p>
-        <p className="shrink-0 text-right text-sm" aria-live="polite">
-          {growth
-            ? <VerdictBadge verdict="growth" detail={`${fmtSignedKg(cmp.delta)} · ${fmtPct(cmp.pct)}`} />
-            : <span className="font-medium text-text">{cmp.toGrowth} kg to growth</span>}
-        </p>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="fig whitespace-nowrap text-2xl font-semibold leading-none">
+            {fmtWeight(Math.round(cmp.currentTotal * 10) / 10)}
+            <span className="ml-1 text-sm font-medium text-muted">kg</span>
+          </p>
+          <p className="mt-1 text-xs text-muted">{`last ${fmtWeight(Math.round(cmp.lastTotal * 10) / 10)} kg`}</p>
+        </div>
+        <div className="shrink-0 text-right" aria-live="polite">
+          {growth ? (
+            <>
+              <VerdictBadge verdict="growth" />
+              <p className="mt-1 text-xs text-muted">{`${fmtSignedKg(cmp.delta)} · ${fmtPct(cmp.pct)}`}</p>
+            </>
+          ) : (
+            <p className="text-sm font-medium text-text">{cmp.toGrowth} kg to growth</p>
+          )}
+        </div>
       </div>
       <div
         role="progressbar"
