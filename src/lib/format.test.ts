@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtPct, fmtSignedKg, fmtVolume, fmtWeekRange, volumeParts } from "./format";
+import { fmtPct, fmtSignedKg, fmtTotal, fmtVolume, fmtWeekRange, volumeParts } from "./format";
 
 describe("fmtSignedKg", () => {
   it("signs gains and losses with a real minus", () => {
@@ -46,5 +46,18 @@ describe("fmtWeekRange", () => {
   });
   it("handles the year boundary", () => {
     expect(fmtWeekRange("2026-12-28")).toBe("28 Dec–3 Jan");
+  });
+});
+
+describe("fmtTotal", () => {
+  it("rounds to one decimal and groups thousands, for headline totals", () => {
+    expect(fmtTotal(2227.5)).toBe("2,227.5");
+    expect(fmtTotal(2160)).toBe("2,160");
+    expect(fmtTotal(910)).toBe("910");
+    expect(fmtTotal(6086)).toBe("6,086");
+  });
+  it("never shows a trailing .0 or float noise", () => {
+    expect(fmtTotal(1000.04)).toBe("1,000");
+    expect(fmtTotal(0.1 + 0.2)).toBe("0.3");
   });
 });

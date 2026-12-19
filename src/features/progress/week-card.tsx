@@ -1,7 +1,7 @@
 import { VerdictBadge } from "@/components/shared/verdict-badge";
 import { cn } from "@/lib/cn";
 import type { WeekProgress } from "@/lib/analytics/progress";
-import { fmtPct, fmtSignedKg, fmtVolume, fmtWeekRange, volumeParts } from "@/lib/format";
+import { fmtPct, fmtSignedKg, fmtTotal, fmtVolume, fmtWeekRange, volumeParts } from "@/lib/format";
 
 /** This week at a glance. While the week is open it only chases last week ("N kg to growth"); it never says Same or Down. */
 export function WeekCard({ week }: { week: WeekProgress }) {
@@ -35,7 +35,7 @@ export function WeekCard({ week }: { week: WeekProgress }) {
                 <p className="mt-1 text-xs text-muted">{`${fmtSignedKg(c.delta)} · ${fmtPct(c.pct)}`}</p>
               </>
             ) : (
-              <p className="text-sm font-medium">{c.toGrowth} kg to growth</p>
+              <p className="text-sm font-medium">{fmtTotal(c.toGrowth ?? 0)} kg to growth</p>
             )
           ) : (
             <p className="text-sm font-medium text-muted">{week.volume > 0 ? "First week" : "Nothing yet"}</p>

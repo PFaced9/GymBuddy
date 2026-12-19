@@ -34,7 +34,7 @@ describe("WeekCard", () => {
 
   it("an empty open week still names a target", () => {
     const out = card(week({ volume: 0, sessions: 0, prs: 0, base: 1100, inProgress: true }));
-    expect(out).toContain("1123 kg to growth");
+    expect(out).toContain("1,123 kg to growth");
     expect(out).toContain("No workouts yet");
   });
 

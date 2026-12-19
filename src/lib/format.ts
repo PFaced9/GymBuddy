@@ -12,6 +12,9 @@ export function fmtPct(p: number): string {
   return v === 0 ? "0%" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`;
 }
 
+/** A headline total: one decimal at most, thousands grouped ("2,227.5", "6,086"). */
+export const fmtTotal = (n: number): string => (Math.round(n * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 });
+
 /** Always kilograms with thousands separators (for columns where mixed kg/t would be hard to compare). */
 export const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString("en-US")} kg`;
 

@@ -3,7 +3,7 @@ import { VerdictBadge } from "@/components/shared/verdict-badge";
 import { cn } from "@/lib/cn";
 import { comparisonChips } from "@/lib/comparison-chips";
 import { liveState, type ExerciseComparison } from "@/lib/domain/compare";
-import { fmtPct, fmtSignedKg, fmtWeight } from "@/lib/format";
+import { fmtPct, fmtSignedKg, fmtTotal } from "@/lib/format";
 
 const note = "mx-2 mt-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-muted";
 
@@ -25,10 +25,10 @@ export function GrowthStrip({ cmp }: { cmp: ExerciseComparison | null }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="fig whitespace-nowrap text-2xl font-semibold leading-none">
-            {fmtWeight(Math.round(cmp.currentTotal * 10) / 10)}
+            {fmtTotal(cmp.currentTotal)}
             <span className="ml-1 text-sm font-medium text-muted">kg</span>
           </p>
-          <p className="mt-1 text-xs text-muted">{`last ${fmtWeight(Math.round(cmp.lastTotal * 10) / 10)} kg`}</p>
+          <p className="mt-1 text-xs text-muted">{`last ${fmtTotal(cmp.lastTotal)} kg`}</p>
         </div>
         <div className="shrink-0 text-right" aria-live="polite">
           {growth ? (
@@ -37,7 +37,7 @@ export function GrowthStrip({ cmp }: { cmp: ExerciseComparison | null }) {
               <p className="mt-1 text-xs text-muted">{`${fmtSignedKg(cmp.delta)} · ${fmtPct(cmp.pct)}`}</p>
             </>
           ) : (
-            <p className="text-sm font-medium text-text">{cmp.toGrowth} kg to growth</p>
+            <p className="text-sm font-medium text-text">{fmtTotal(cmp.toGrowth)} kg to growth</p>
           )}
         </div>
       </div>
