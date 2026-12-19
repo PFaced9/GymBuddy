@@ -13,6 +13,7 @@ import { nextUpDayId } from "@/lib/domain/next-up";
 import { startSession } from "@/lib/db/actions";
 import { useSessions, useSetFacts, useSplits } from "@/lib/db/hooks";
 import { fmtDay, fmtDuration, fmtVolume } from "@/lib/format";
+import { DataNudge } from "./data-nudge";
 
 /** Phone home: what to train next, one big Start, and a light weekly glance. */
 export function NextUp() {
@@ -39,7 +40,7 @@ export function NextUp() {
     if (starting) return;
     setStarting(true);
     const id = await startSession(dayId);
-    router.push(`/session/${id}`);
+    router.push(`/session?id=${id}`);
   };
 
   return (
@@ -49,8 +50,10 @@ export function NextUp() {
         <h1 className="text-2xl font-semibold">Ready to train</h1>
       </header>
 
+      <DataNudge />
+
       {open && (
-        <Link href={`/session/${open.id}`} className="flex min-h-16 items-center justify-between rounded-2xl border border-accent bg-accent/10 px-4">
+        <Link href={`/session?id=${open.id}`} className="flex min-h-16 items-center justify-between rounded-2xl border border-accent bg-accent/10 px-4">
           <span>
             <span className="block text-xs font-medium text-accent-text">Workout in progress</span>
             <span className="block font-semibold">{(open.splitDayId && dayName.get(open.splitDayId)) || "Workout"} · started {format(new Date(open.startedAt), "HH:mm")}</span>
@@ -87,12 +90,18 @@ export function NextUp() {
           </div>
         </section>
       ) : (
-        <EmptyState
-          icon="dumbbell"
-          title="No active split"
-          body="Pick a split to get a “Next up” workout, or just start an empty one."
-          action={{ label: "Choose a split", href: "/splits" }}
-        />
+        <section className="rounded-3xl border border-border bg-surface p-5" aria-label="Get started">
+          <h2 className="text-2xl font-bold leading-tight">{splits.length === 0 ? "Set up your split" : "No active split"}</h2>
+          <p className="mt-1 text-sm text-muted">
+            {splits.length === 0
+              ? "Add the days and exercises you train, and Home will always tell you what's next. Or log a workout right now."
+              : "Choose which split to follow to get a “Next up” workout, or log a workout right now."}
+          </p>
+          <Link href="/splits" className="mt-4 flex min-h-14 w-full items-center justify-center rounded-2xl bg-accent text-base font-bold text-accent-fg">
+            {splits.length === 0 ? "Build my split" : "Choose a split"}
+          </Link>
+          <button type="button" disabled={!!open || starting} onClick={() => void start(null)} className="mt-2 min-h-12 w-full rounded-xl border border-border text-sm font-medium disabled:opacity-40">Start an empty workout</button>
+        </section>
       )}
 
       <section aria-label="This week" className="grid grid-cols-3 gap-2">
@@ -111,7 +120,7 @@ export function NextUp() {
               const sum = summaries.get(s.id);
               return (
                 <li key={s.id}>
-                  <Link href={`/history/${s.id}`} className="flex min-h-14 items-center justify-between px-4 py-2">
+                  <Link href={`/history?id=${s.id}`} className="flex min-h-14 items-center justify-between px-4 py-2">
                     <span>
                       <span className="flex items-center gap-2 font-medium">{(s.splitDayId && dayName.get(s.splitDayId)) || "Workout"}{!!sum?.prs && <PRBadge label={String(sum.prs)} />}</span>
                       <span className="text-xs text-muted">{fmtDay(s.startedAt)} · {sum?.sets ?? 0} sets · {fmtVolume(sum?.volume ?? 0)} · {fmtDuration(s.startedAt, s.endedAt)}</span>

@@ -4,13 +4,23 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from "@/lib/types";
 
-export function ExercisePicker({ exercises, exclude, onPick }: { exercises: readonly Exercise[]; exclude: ReadonlySet<string>; onPick: (id: string) => void }) {
+interface Props {
+  exercises: readonly Exercise[];
+  exclude: ReadonlySet<string>;
+  onPick: (id: string) => void;
+  /** When given, searching for a name that doesn't exist offers to create it. */
+  onCreate?: (name: string, group: MuscleGroup) => void;
+}
+
+export function ExercisePicker({ exercises, exclude, onPick, onCreate }: Props) {
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<MuscleGroup | "all">("all");
   const list = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return exercises.filter((e) => (group === "all" || e.muscleGroup === group) && (!needle || e.name.toLowerCase().includes(needle)));
   }, [exercises, q, group]);
+  const typed = q.trim();
+  const canCreate = !!onCreate && typed.length > 0 && !exercises.some((e) => e.name.toLowerCase() === typed.toLowerCase());
   const chip = (active: boolean) =>
     cn("min-h-9 shrink-0 rounded-full border px-3 text-sm font-medium capitalize", active ? "border-accent bg-accent text-accent-fg" : "border-border text-muted");
 
@@ -33,6 +43,17 @@ export function ExercisePicker({ exercises, exclude, onPick }: { exercises: read
           <button key={g} type="button" className={chip(group === g)} onClick={() => setGroup(g)}>{g}</button>
         ))}
       </div>
+      {canCreate && (
+        <div className="mt-3 rounded-xl border border-dashed border-border p-3" role="group" aria-label={`Create ${typed}`}>
+          <p className="text-sm font-medium">Create “{typed}”</p>
+          <p className="text-xs text-muted">Tap its muscle group to add it to your library.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {MUSCLE_GROUPS.map((g) => (
+              <button key={g} type="button" className={chip(false)} onClick={() => onCreate(typed, g)}>{g}</button>
+            ))}
+          </div>
+        </div>
+      )}
       <ul className="mt-3 divide-y divide-border">
         {list.map((e) => {
           const added = exclude.has(e.id);
@@ -45,7 +66,7 @@ export function ExercisePicker({ exercises, exclude, onPick }: { exercises: read
             </li>
           );
         })}
-        {list.length === 0 && <li className="py-6 text-center text-sm text-muted">No exercises match “{q}”.</li>}
+        {list.length === 0 && !canCreate && <li className="py-6 text-center text-sm text-muted">No exercises match “{q}”.</li>}
       </ul>
     </div>
   );

@@ -3,16 +3,21 @@ import { Minus, Plus, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { PRBadge } from "@/components/shared/pr-badge";
 import { Sparkline } from "@/components/shared/sparkline";
-import { removeSet, upsertSet } from "@/lib/db/actions";
-import { fmtSets, fmtWeight } from "@/lib/format";
+import { removeSet, setSetNote, upsertSet } from "@/lib/db/actions";
+import { newId } from "@/lib/id";
+import { referenceSet } from "@/lib/domain/compare";
+import type { PrType } from "@/lib/domain/pr";
+import { restTakenSec } from "@/lib/domain/rest";
+import { fmtDay, fmtSets, fmtWeight } from "@/lib/format";
+import { primeRestAlert } from "@/lib/rest-alert";
 import { LIMITS, type Exercise, type SessionSet } from "@/lib/types";
 import { SetRow, type RowState } from "./set-row";
 
 export interface CardContext {
-  last: { startedAt: string; sets: { weight: number; reps: number }[] } | null;
+  last: { startedAt: string; sets: { weight: number; reps: number; note: string }[] } | null;
   trend: number[]; // best e1RM per session, oldest -> newest
   best: { weight: number; reps: number } | null;
-  prSetIds: ReadonlySet<string>;
+  prTypes: ReadonlyMap<string, PrType>; // set id -> kind of PR (over the whole history, including this session)
   targetSets: number;
   targetReps: number;
 }
@@ -27,16 +32,20 @@ interface Props {
   onUnskip: () => void;
 }
 
+const blankRow = (weight: number, reps: number): RowState => ({
+  id: newId(), weight, reps, done: false, note: "", restSec: null, completedAt: null,
+});
+
 /** Pre-fill: set n copies set n of last session; extra sets copy the row above. */
 function initRows(persisted: readonly SessionSet[], ctx: CardContext): RowState[] {
   const done: RowState[] = [...persisted]
     .sort((a, b) => a.setNumber - b.setNumber)
-    .map((s) => ({ id: s.id, weight: s.weight, reps: s.reps, done: true }));
+    .map((s) => ({ id: s.id, weight: s.weight, reps: s.reps, done: true, note: s.note ?? "", restSec: s.restSec ?? null, completedAt: s.completedAt ?? null }));
   const total = Math.max(done.length, ctx.last?.sets.length ?? ctx.targetSets);
   const rows = [...done];
   for (let i = done.length; i < total; i++) {
     const src = ctx.last?.sets[i] ?? rows[i - 1] ?? ctx.last?.sets.at(-1);
-    rows.push({ id: crypto.randomUUID(), weight: src?.weight ?? 0, reps: src?.reps ?? ctx.targetReps, done: false });
+    rows.push(blankRow(src?.weight ?? 0, src?.reps ?? ctx.targetReps));
   }
   return rows;
 }
@@ -46,10 +55,13 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
   const [rows, setRows] = useState<RowState[]>(() => initRows(persisted, ctx));
   const [error, setError] = useState<string | null>(null);
   const doneCount = rows.filter((r) => r.done).length;
-  const hasPr = persisted.some((s) => ctx.prSetIds.has(s.id));
+  const hasPr = persisted.some((s) => ctx.prTypes.has(s.id));
 
   const persist = (row: RowState, i: number) =>
-    upsertSet({ id: row.id, sessionId, exerciseId: exercise.id, setNumber: i + 1, weight: row.weight, reps: row.reps })
+    upsertSet({
+      id: row.id, sessionId, exerciseId: exercise.id, setNumber: i + 1, weight: row.weight, reps: row.reps,
+      note: row.note, restSec: row.restSec, completedAt: row.completedAt,
+    })
       .then(() => setError(null))
       .catch(() => setError("Couldn't save that set — check the weight and reps."));
 
@@ -58,20 +70,29 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
     setRows(next);
     if (next[i].done) void persist(next[i], i);
   };
+  const patchNote = (i: number, note: string) => {
+    const row = rows[i];
+    setRows(rows.map((r, j) => (j === i ? { ...r, note } : r)));
+    if (row.done) void setSetNote(row.id, note).catch(() => setError("Couldn't save that note."));
+  };
   const toggle = (i: number) => {
     const row = rows[i];
     if (row.done) {
-      setRows(rows.map((r, j) => (j === i ? { ...r, done: false } : r)));
+      setRows(rows.map((r, j) => (j === i ? { ...r, done: false, restSec: null, completedAt: null } : r)));
       void removeSet(row.id);
     } else {
-      const next = { ...row, done: true };
+      primeRestAlert(); // a tap is the only moment the browser lets us unlock the beep
+      const now = new Date().toISOString();
+      // Rest = time since the previous completed set of THIS exercise (switching exercise isn't rest).
+      const prev = rows.filter((r, j) => j !== i && r.done && r.completedAt).map((r) => r.completedAt as string).sort().at(-1) ?? null;
+      const next: RowState = { ...row, done: true, completedAt: now, restSec: restTakenSec(prev, now) };
       setRows(rows.map((r, j) => (j === i ? next : r)));
       void persist(next, i);
     }
   };
   const addSet = () => {
     const src = rows.at(-1);
-    setRows([...rows, { id: crypto.randomUUID(), weight: src?.weight ?? 0, reps: src?.reps ?? ctx.targetReps, done: false }]);
+    setRows([...rows, blankRow(src?.weight ?? 0, src?.reps ?? ctx.targetReps)]);
   };
   const removeLast = () => {
     const last = rows.at(-1);
@@ -110,7 +131,7 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
         </div>
         <div className="mt-1 flex items-center justify-between gap-3">
           <p className="min-w-0 truncate text-sm text-muted">
-            {ctx.last ? <>Last: <span className="text-text">{fmtSets(ctx.last.sets)}</span></> : "First time — no history yet"}
+            {ctx.last ? <>{fmtDay(ctx.last.startedAt)}: <span className="text-text">{fmtSets(ctx.last.sets)}</span></> : "First time — no history yet"}
           </p>
           <Sparkline values={ctx.trend.slice(-10)} label={`${exercise.name} estimated 1RM trend`} />
         </div>
@@ -125,9 +146,11 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
             key={row.id}
             index={i}
             row={row}
-            isPr={ctx.prSetIds.has(row.id) && row.done}
+            last={referenceSet(ctx.last?.sets ?? [], i)}
+            pr={row.done ? (ctx.prTypes.get(row.id) ?? null) : null}
             onWeight={(weight) => patch(i, { weight })}
             onReps={(reps) => patch(i, { reps })}
+            onNote={(text) => patchNote(i, text)}
             onToggle={() => toggle(i)}
           />
         ))}

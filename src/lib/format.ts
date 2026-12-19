@@ -20,3 +20,12 @@ export function fmtDuration(startIso: string, endIso: string | null): string {
 export const fmtDay = (iso: string): string => format(new Date(iso), "EEE d MMM");
 export const fmtSets = (sets: readonly { weight: number; reps: number }[]): string =>
   sets.map((s) => `${fmtWeight(s.weight)}×${s.reps}`).join(", ");
+
+/** 95 -> "1:35", 3725 -> "1:02:05". */
+export function fmtClock(totalSec: number): string {
+  const sec = Math.max(0, Math.floor(totalSec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}

@@ -39,6 +39,8 @@ export interface SetFact {
   reps: number;
   volume: number;
   e1rm: number;
+  note: string;
+  restSec: number | null;
 }
 
 /** Equivalent of the `set_facts` view: live sets joined to live sessions and exercises. */
@@ -57,6 +59,7 @@ export function buildSetFacts(
       setId: s.id, sessionId: s.sessionId, startedAt: session.startedAt, exerciseId: s.exerciseId,
       muscleGroup: exercise.muscleGroup, setNumber: s.setNumber, weight: s.weight, reps: s.reps,
       volume: s.weight * s.reps, e1rm: e1rm(s.weight, s.reps),
+      note: s.note ?? "", restSec: s.restSec ?? null,
     });
   }
   return out;
@@ -289,12 +292,12 @@ export function weeklyMuscleVolume(facts: readonly SetFact[], from: Date, now: D
 /** The most recent OTHER session containing this exercise (what "Last: ..." and pre-fill read). */
 export function lastSessionSets(
   facts: readonly SetFact[], exerciseId: string, excludeSessionId: string,
-): { startedAt: string; sets: { weight: number; reps: number }[] } | null {
+): { startedAt: string; sets: { weight: number; reps: number; note: string }[] } | null {
   const ofEx = facts.filter((f) => f.exerciseId === exerciseId && f.sessionId !== excludeSessionId);
   if (ofEx.length === 0) return null;
   const latest = ofEx.reduce((a, b) => (b.startedAt > a.startedAt ? b : a)).sessionId;
   const sets = ofEx.filter((f) => f.sessionId === latest).sort((a, b) => a.setNumber - b.setNumber);
-  return { startedAt: sets[0].startedAt, sets: sets.map((s) => ({ weight: s.weight, reps: s.reps })) };
+  return { startedAt: sets[0].startedAt, sets: sets.map((s) => ({ weight: s.weight, reps: s.reps, note: s.note })) };
 }
 
 /** Best set ever by estimated 1RM. */

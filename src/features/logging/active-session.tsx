@@ -9,11 +9,12 @@ import { Sheet } from "@/components/shared/sheet";
 import { StatTile } from "@/components/shared/stat-tile";
 import { bestSet, exerciseSessions, lastSessionSets, prMapForExercise } from "@/lib/analytics";
 import { db } from "@/lib/db/dexie";
-import { addExerciseToSession, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
+import { addExerciseToSession, createExercise, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
 import { useExercises, useSession, useSetFacts } from "@/lib/db/hooks";
-import { fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
+import { fmtClock, fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
 import { ExerciseCard, type CardContext } from "./exercise-card";
 import { ExercisePicker } from "./exercise-picker";
+import { RestTimer } from "./rest-timer";
 
 function useNow(ms = 1000): number {
   const [now, setNow] = useState(() => Date.now());
@@ -24,12 +25,24 @@ function useNow(ms = 1000): number {
   return now;
 }
 
-const clock = (sec: number) => {
-  const h = Math.floor(sec / 3600);
-  const m = Math.floor((sec % 3600) / 60);
-  const s = sec % 60;
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
-};
+/** Keeps the screen on while a workout is open so the rest timer and set entry aren't interrupted by auto-lock. */
+function useWakeLock(active: boolean): void {
+  useEffect(() => {
+    if (!active || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      try {
+        const l = await navigator.wakeLock.request("screen");
+        if (cancelled) void l.release(); else lock = l;
+      } catch { /* denied (e.g. low battery): the workout still works */ }
+    };
+    void acquire();
+    const onVisible = () => { if (document.visibilityState === "visible") void acquire(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { cancelled = true; document.removeEventListener("visibilitychange", onVisible); void lock?.release(); };
+  }, [active]);
+}
 
 export function ActiveSession({ sessionId }: { sessionId: string }) {
   const router = useRouter();
@@ -43,6 +56,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
   const now = useNow();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  useWakeLock(!!session && !session.endedAt);
 
   const ctxByEx = useMemo(() => {
     const m = new Map<string, CardContext>();
@@ -53,7 +67,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
         last: lastSessionSets(facts, id, session.id),
         trend: exerciseSessions(facts, id).map((r) => r.bestE1rm),
         best: bestSet(facts, id),
-        prSetIds: new Set(prMapForExercise(facts, id).keys()),
+        prTypes: prMapForExercise(facts, id),
         targetSets: target?.targetSets ?? 3,
         targetReps: target?.targetReps ?? 10,
       });
@@ -72,6 +86,8 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
   const exById = new Map(exercises.map((e) => [e.id, e]));
   const elapsed = Math.max(0, Math.floor((now - new Date(session.startedAt).getTime()) / 1000));
 
+  const lastCompletedAt = sets.reduce<string | null>((m, x) => (x.completedAt && (!m || x.completedAt > m) ? x.completedAt : m), null);
+
   const onFinish = () => {
     if (sets.length === 0) { setConfirmDiscard(true); return; }
     void finishSession(sessionId);
@@ -86,7 +102,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
           </Link>
           <div className="min-w-0">
             <h1 className="truncate text-lg font-semibold leading-tight">{day?.name ?? "Workout"}</h1>
-            <p className="text-xs text-muted" aria-live="off">{clock(elapsed)} · {sets.length} {sets.length === 1 ? "set" : "sets"} logged</p>
+            <p className="text-xs text-muted" aria-live="off">{fmtClock(elapsed)} · {sets.length} {sets.length === 1 ? "set" : "sets"} logged</p>
           </div>
         </div>
         <button type="button" onClick={onFinish} className="min-h-11 shrink-0 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg">
@@ -105,7 +121,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
         </div>
       )}
 
-      <div className="flex flex-col gap-3 p-2 pb-10">
+      <div className="flex flex-col gap-3 p-2 pb-28">
         {session.plan.length === 0 && (
           <EmptyState icon="dumbbell" title="Empty workout" body="Add the first exercise to start logging." />
         )}
@@ -131,11 +147,14 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
         </button>
       </div>
 
+      <RestTimer lastCompletedAt={lastCompletedAt} now={now} />
+
       <Sheet open={pickerOpen} onClose={() => setPickerOpen(false)} title="Add exercise">
         <ExercisePicker
           exercises={exercises}
           exclude={new Set(session.plan)}
           onPick={(id) => { void addExerciseToSession(sessionId, id); setPickerOpen(false); }}
+          onCreate={(name, group) => { void createExercise(name, group).then((id) => addExerciseToSession(sessionId, id)); setPickerOpen(false); }}
         />
       </Sheet>
     </div>

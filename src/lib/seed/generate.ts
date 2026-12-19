@@ -105,6 +105,7 @@ export function generateDemoData(opts: DemoOptions): DemoData {
             id: deterministicUuid(`set:${sessionId}:${ei}:${n}`),
             sessionId, ownerId, exerciseId: de.exerciseId,
             setNumber: n, weight: st.weight, reps,
+            note: "", restSec: null, completedAt: null,
             updatedAt: end.toISOString(), deletedAt: null,
           });
         }

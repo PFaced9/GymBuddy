@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { ensureSeeded } from "@/lib/db/dexie";
+import { ensureSeeded, requestPersistence } from "@/lib/db/dexie";
 import { EmptyState } from "./empty-state";
 
 /** Opens the local database (and seeds demo data on first run) before any screen renders. */
@@ -8,7 +8,7 @@ export function DataGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const boot = useCallback(() => {
     setState("loading");
-    ensureSeeded().then(() => setState("ready"), () => setState("error"));
+    ensureSeeded().then(() => { setState("ready"); void requestPersistence(); }, () => setState("error"));
   }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time async boot of the local DB
   useEffect(() => { boot(); }, [boot]);

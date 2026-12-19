@@ -54,8 +54,14 @@ export interface SessionSet {
   setNumber: number;
   weight: number; // kg
   reps: number;
+  /** Free-text note about this set ("felt easy", "left shoulder pinch"). */
+  note: string;
+  /** Seconds rested before this set (since the previous completed set of the same exercise). null = first set / unknown. */
+  restSec: number | null;
+  /** When the set was ticked done; drives the rest timer. */
+  completedAt: string | null;
   updatedAt: string;
   deletedAt: string | null;
 }
 
-export const LIMITS = { weightMax: 1000, repsMax: 100, setsMax: 50 } as const;
+export const LIMITS = { weightMax: 1000, repsMax: 100, setsMax: 50, noteMax: 500, nameMax: 60 } as const;
