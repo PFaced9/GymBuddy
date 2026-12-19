@@ -1,14 +1,15 @@
 "use client";
-import { ArrowDown, ArrowUp, ChevronLeft, Equal } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PRBadge } from "@/components/shared/pr-badge";
 import { Sparkline } from "@/components/shared/sparkline";
 import { StatTile } from "@/components/shared/stat-tile";
+import { VerdictBadge } from "@/components/shared/verdict-badge";
 import { bestSet, exerciseSessions } from "@/lib/analytics";
 import { useExercises, useSetFacts } from "@/lib/db/hooks";
-import { fmtDay, fmtSets, fmtWeight } from "@/lib/format";
+import { fmtDay, fmtPct, fmtSets, fmtWeight } from "@/lib/format";
 
 /** Phone view of an exercise: deliberately light. Sparkline, best set, PR badge, recent sessions. No chart library. */
 export function ExerciseGlance({ exerciseId }: { exerciseId: string }) {
@@ -53,9 +54,7 @@ export function ExerciseGlance({ exerciseId }: { exerciseId: string }) {
                     <span className="flex items-center gap-2 text-sm font-medium">{fmtDay(r.startedAt)}{r.hasPr && <PRBadge />}</span>
                     <span className="block truncate text-xs text-muted">{fmtSets(r.sets)}</span>
                   </span>
-                  {r.compare?.verdict === "growth" && <ArrowUp className="size-4 shrink-0" style={{ color: "var(--good)" }} aria-label="Growth vs previous session" />}
-                  {r.compare?.verdict === "down" && <ArrowDown className="size-4 shrink-0" style={{ color: "var(--serious)" }} aria-label="Down vs previous session" />}
-                  {r.compare?.verdict === "same" && <Equal className="size-4 shrink-0 text-muted" aria-label="Same as previous session" />}
+                  {r.compare?.verdict && <VerdictBadge verdict={r.compare.verdict} detail={r.compare.pct !== null ? fmtPct(r.compare.pct) : undefined} className="shrink-0" />}
                 </li>
               ))}
             </ul>

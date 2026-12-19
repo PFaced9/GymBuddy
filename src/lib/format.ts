@@ -3,6 +3,15 @@ import { format } from "date-fns";
 /** 60 -> "60", 62.5 -> "62.5" (never "62.50"). */
 export const fmtWeight = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ""));
 
+/** +70 -> "+70 kg", -2.5 -> "−2.5 kg" (real minus sign), 0 -> "0 kg". */
+export const fmtSignedKg = (n: number): string => (n === 0 ? "0 kg" : `${n > 0 ? "+" : "−"}${fmtWeight(Math.abs(n))} kg`);
+
+/** A fraction as a signed percent with one decimal: 0.0833 -> "+8.3%", -0.04 -> "−4.0%", ~0 -> "0%". */
+export function fmtPct(p: number): string {
+  const v = Math.round(p * 1000) / 10;
+  return v === 0 ? "0%" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`;
+}
+
 /** Always kilograms with thousands separators (for columns where mixed kg/t would be hard to compare). */
 export const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString("en-US")} kg`;
 
