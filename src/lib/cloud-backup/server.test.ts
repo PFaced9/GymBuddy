@@ -47,6 +47,17 @@ describe("handleBackup: guarding the endpoint", () => {
     expect(store.files.size).toBe(0);
   });
 
+  it("accepts the right key when the server's copy has stray whitespace from pasting it into a settings box", async () => {
+    const r = await handleBackup(post(JSON.stringify(backup())), { backupKey: ` ${KEY}\n`, store: memoryStore(), now: NOW });
+    expect(r.status).toBe(200);
+  });
+
+  it("still refuses a server key that is only whitespace", async () => {
+    const r = await handleBackup(post("{}", "                "), { backupKey: "                ", store: memoryStore(), now: NOW });
+    expect(r.status).toBe(503);
+    expect(JSON.parse(r.body).error).toBe("not_configured");
+  });
+
   it("rejects a key even when the body is garbage (auth comes first)", async () => {
     const r = await handleBackup(post("not json", "wrong"), { backupKey: KEY, store: memoryStore(), now: NOW });
     expect(r.status).toBe(401);

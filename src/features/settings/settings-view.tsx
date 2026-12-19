@@ -12,6 +12,7 @@ import { markBackedUp, useStorageHealth } from "@/lib/use-storage-health";
 
 const fmtBackupAge = (days: number | null) => (days === null ? "unknown" : days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`);
 import { updateSettings, useSettings } from "@/lib/settings";
+import { CloudBackupCard } from "./cloud-backup-card";
 import { InstallCard } from "./install-card";
 
 const card = "card p-5";
@@ -94,7 +95,7 @@ export function SettingsView() {
 
       <section className={card} aria-label="Your data">
         <h2 className="flex items-center gap-2 font-semibold"><Database className="size-4 text-muted" aria-hidden /> Your data</h2>
-        <p className="mt-1 text-sm text-muted">Everything is stored on this device only, so it works offline. Back it up to a file now and then, since clearing browser data or losing the phone also loses it.</p>
+        <p className="mt-1 text-sm text-muted">Everything is stored on this device, so it works offline. Back it up to a file now and then (or set up cloud backup below), since clearing browser data or losing the phone also loses it.</p>
         <ul className="mt-3 space-y-1.5 text-sm" aria-label="Data protection status">
           <li className={health.backup === "never" || health.backup === "stale" ? "font-medium text-serious-text" : "text-muted"}>
             {health.backup === "empty" ? "Last backup: nothing to back up yet"
@@ -120,6 +121,8 @@ export function SettingsView() {
           </div>
         )}
       </section>
+
+      <CloudBackupCard onRestore={(backup, name) => { setPending({ backup, name }); setMsg(null); }} />
 
       <section className={card} aria-label="Demo data">
         <h2 className="flex items-center gap-2 font-semibold"><FlaskConical className="size-4 text-muted" aria-hidden /> Demo data</h2>

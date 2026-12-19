@@ -12,6 +12,7 @@ import { VerdictLine } from "@/components/shared/verdict-line";
 import { bestSet, exerciseVolumeTrend, lastSessionSets, prMapForExercise, sessionExerciseVerdicts } from "@/lib/analytics";
 import { db } from "@/lib/db/dexie";
 import { addExerciseToSession, createExercise, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
+import { autoBackup } from "@/lib/cloud-backup/browser";
 import { useExercises, useSession, useSetFacts } from "@/lib/db/hooks";
 import { fmtClock, fmtDuration, fmtWeight, volumeParts } from "@/lib/format";
 import { ExerciseCard, type CardContext } from "./exercise-card";
@@ -92,7 +93,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
 
   const onFinish = () => {
     if (sets.length === 0) { setConfirmDiscard(true); return; }
-    void finishSession(sessionId);
+    void finishSession(sessionId).then(() => autoBackup("finish")); // upload to the cloud copy, if set up; never blocks or errors here
   };
 
   return (

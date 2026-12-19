@@ -39,8 +39,9 @@ function sameKey(given: string | null, expected: string): boolean {
  * The whole cloud-backup endpoint as a pure function: POST stores the app's backup JSON as "latest" plus a
  * dated snapshot; GET returns "latest". Everything is refused unless the caller holds the server's key.
  */
-export async function handleBackup(req: BackupRequest, { backupKey, store, now }: BackupDeps): Promise<BackupResult> {
+export async function handleBackup(req: BackupRequest, { backupKey: rawKey, store, now }: BackupDeps): Promise<BackupResult> {
   if (req.method !== "GET" && req.method !== "POST") return fail(405, "method");
+  const backupKey = rawKey?.trim(); // a key pasted into a settings box often carries a trailing newline or space
   if (!backupKey) return fail(503, "not_configured");
   if (backupKey.length < MIN_KEY_LENGTH) return fail(503, "weak_key");
   if (!sameKey(req.key, backupKey)) return fail(401, "unauthorized");
