@@ -1,4 +1,5 @@
 import { e1rm } from "./e1rm";
+import { totalVolume } from "./volume";
 
 export interface SetRef {
   weight: number;
@@ -28,4 +29,73 @@ export function compareSet(current: SetRef, ref: SetRef | null): SetComparison |
     repsDelta: current.reps - ref.reps,
     verdict: Math.abs(diff) < 0.1 ? "same" : diff > 0 ? "up" : "down",
   };
+}
+
+/** A session counts as growth above +2% total weight x reps, down below -2%, and same in between (edges are "same"). */
+export const GROWTH_BAND = 0.02;
+export type ExerciseVerdict = "growth" | "same" | "down";
+
+export interface ExerciseComparison {
+  currentTotal: number; // kg: sum of weight x reps this session
+  lastTotal: number; // kg: same for the previous session of this exercise
+  delta: number; // currentTotal - lastTotal
+  pct: number | null; // delta / lastTotal, 4 dp; null when lastTotal <= 0 (not scored)
+  verdict: ExerciseVerdict | null; // null exactly when pct is null
+  progress: number | null; // 0..1 toward beating last time by the growth band
+  toGrowth: number | null; // whole kg still needed for "growth"; 0 once reached
+  setCountDelta: number;
+  topWeightDelta: number;
+  e1rmDelta: number; // best e1RM now - then, 1 dp
+}
+
+// "+ 0" turns -0 into 0 so zero deltas compare and print cleanly.
+const roundTo = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp + 0;
+const bestE1rm = (sets: readonly SetRef[]) => sets.reduce((m, s) => Math.max(m, e1rm(s.weight, s.reps)), 0);
+const topWeight = (sets: readonly SetRef[]) => sets.reduce((m, s) => Math.max(m, s.weight), 0);
+
+function verdictFor(delta: number, lastTotal: number): ExerciseVerdict {
+  const pct = roundTo(delta / lastTotal, 4); // rounding absorbs float noise at exactly +/-2%
+  return pct > GROWTH_BAND ? "growth" : pct < -GROWTH_BAND ? "down" : "same";
+}
+
+/**
+ * Judge an exercise by total weight x reps against its previous session. Null = nothing to compare to.
+ * A baseline with no weight (bodyweight) is comparable but not scored: verdict, pct, progress and toGrowth are null.
+ */
+export function compareExercise(
+  current: readonly SetRef[], last: readonly SetRef[] | null | undefined,
+): ExerciseComparison | null {
+  if (!last || last.length === 0) return null;
+  const currentTotal = totalVolume(current);
+  const lastTotal = totalVolume(last);
+  const delta = roundTo(currentTotal - lastTotal, 4);
+  const base = {
+    currentTotal, lastTotal, delta,
+    setCountDelta: current.length - last.length,
+    topWeightDelta: roundTo(topWeight(current) - topWeight(last), 2),
+    e1rmDelta: roundTo(bestE1rm(current) - bestE1rm(last), 1),
+  };
+  if (lastTotal <= 0) return { ...base, pct: null, verdict: null, progress: null, toGrowth: null };
+
+  // Smallest whole kg that makes the verdict "growth": estimate, then settle it against verdictFor itself.
+  let toGrowth = Math.max(0, Math.floor(lastTotal * GROWTH_BAND - delta) + 1);
+  while (verdictFor(delta + toGrowth, lastTotal) !== "growth") toGrowth++;
+  while (toGrowth > 0 && verdictFor(delta + toGrowth - 1, lastTotal) === "growth") toGrowth--;
+
+  return {
+    ...base,
+    pct: roundTo(delta / lastTotal, 4),
+    verdict: verdictFor(delta, lastTotal),
+    progress: Math.min(1, Math.max(0, currentTotal / (lastTotal * (1 + GROWTH_BAND)))),
+    toGrowth,
+  };
+}
+
+/** What the workout screen shows while sets are still being logged: never "same" or "down", only progress toward growth. */
+export type LiveState = "no-baseline" | "not-scored" | "chasing" | "growth";
+
+export function liveState(cmp: ExerciseComparison | null): LiveState {
+  if (!cmp) return "no-baseline";
+  if (cmp.verdict === null) return "not-scored";
+  return cmp.verdict === "growth" ? "growth" : "chasing";
 }
