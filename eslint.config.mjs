@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated: the static export and the Android project that bundles it.
+    ".next-native/**",
+    "android/**",
+    "public/sw.js",
   ]),
 ]);
 

@@ -34,3 +34,10 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## GymBuddy app (PWA + Android)
+
+- **Web / PWA:** `npm run build && npm run start`, then open the URL. Install from the browser menu (iPhone: Share → Add to Home Screen). Offline and install need HTTPS or `localhost`.
+- **Android app:** `npm run android:sync` builds a static export (`.next-native`, no service worker) and copies it into `android/`. Then `cd android && ./gradlew assembleDebug` writes `app/build/outputs/apk/debug/app-debug.apk`. Needs JDK 17+ and the Android SDK (`ANDROID_HOME`).
+- `npm run build:native` sets your web build aside while the export runs, because both write working files to `.next`.
+- Data lives on the device (IndexedDB). Settings → Export backup / Restore is the only copy, so use it.
