@@ -11,7 +11,7 @@ interface Props<T extends string> {
 
 export function Segmented<T extends string>({ value, onChange, options, label, className }: Props<T>) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-xl border border-border bg-surface p-0.5", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex rounded-xl bg-surface-2 p-1", className)}>
       {options.map((o) => (
         <button
           key={o.key}
@@ -20,8 +20,8 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
           aria-checked={value === o.key}
           onClick={() => onChange(o.key)}
           className={cn(
-            "min-h-9 min-w-11 rounded-[10px] px-3 text-sm font-medium transition-colors",
-            value === o.key ? "bg-accent text-accent-fg" : "text-muted hover:text-text",
+            "min-h-9 min-w-11 rounded-lg px-3 text-sm font-medium transition-colors",
+            value === o.key ? "bg-accent text-accent-fg shadow-sm" : "text-muted hover:text-text",
           )}
         >
           {o.label}

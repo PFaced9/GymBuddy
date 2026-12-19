@@ -25,7 +25,7 @@ export function ExerciseList({ selectedId, compact = false }: { selectedId?: str
   }, [exercises, facts, q, group]);
 
   const chip = (active: boolean) =>
-    cn("min-h-9 shrink-0 rounded-full border px-3 text-sm font-medium capitalize", active ? "border-accent bg-accent text-accent-fg" : "border-border text-muted hover:text-text");
+    cn("min-h-9 shrink-0 rounded-full border px-3 text-sm font-medium capitalize", active ? "border-accent bg-accent text-accent-fg" : "border-transparent bg-surface-2 text-muted hover:text-text");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -43,7 +43,7 @@ export function ExerciseList({ selectedId, compact = false }: { selectedId?: str
       ) : rows.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted">No exercises match.</p>
       ) : (
-        <ul className="mt-3 min-h-0 flex-1 divide-y divide-border overflow-y-auto rounded-2xl border border-border bg-surface">
+        <ul className="mt-3 min-h-0 flex-1 divide-y divide-border overflow-y-auto card">
           {rows.map(({ e, trend, best }) => (
             <li key={e.id}>
               <Link

@@ -13,7 +13,7 @@ import { bestSet, exerciseVolumeTrend, lastSessionSets, prMapForExercise, sessio
 import { db } from "@/lib/db/dexie";
 import { addExerciseToSession, createExercise, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
 import { useExercises, useSession, useSetFacts } from "@/lib/db/hooks";
-import { fmtClock, fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
+import { fmtClock, fmtDuration, fmtWeight, volumeParts } from "@/lib/format";
 import { ExerciseCard, type CardContext } from "./exercise-card";
 import { ExercisePicker } from "./exercise-picker";
 import { RestTimer } from "./rest-timer";
@@ -97,7 +97,7 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-md">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-bg/95 px-2 py-2 backdrop-blur">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-bg/90 px-2 py-2 backdrop-blur-xl">
         <div className="flex min-w-0 items-center gap-1">
           <Link href="/" aria-label="Back to home — workout stays open" className="grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-text">
             <ChevronLeft className="size-6" aria-hidden />
@@ -113,12 +113,12 @@ export function ActiveSession({ sessionId }: { sessionId: string }) {
       </header>
 
       {confirmDiscard && (
-        <div role="alertdialog" aria-label="Discard empty workout" className="m-2 rounded-2xl border border-border bg-surface p-4">
+        <div role="alertdialog" aria-label="Discard empty workout" className="m-2 card p-4">
           <p className="font-medium">No sets logged yet.</p>
           <p className="mt-0.5 text-sm text-muted">Discard this workout?</p>
           <div className="mt-3 flex gap-2">
             <button type="button" onClick={() => { void deleteSession(sessionId).then(() => router.replace("/")); }} className="min-h-11 flex-1 rounded-xl bg-danger/15 text-sm font-semibold text-danger">Discard</button>
-            <button type="button" onClick={() => setConfirmDiscard(false)} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">Keep logging</button>
+            <button type="button" onClick={() => setConfirmDiscard(false)} className="min-h-11 flex-1 rounded-xl bg-surface-2 active:bg-border text-sm font-medium">Keep logging</button>
           </div>
         </div>
       )}
@@ -190,12 +190,12 @@ function Summary({ sessionId }: { sessionId: string }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <StatTile label="Sets" value={String(mine.length)} />
-        <StatTile label="Volume" value={fmtVolume(volume)} />
+        <StatTile label="Volume" value={volumeParts(volume).value} unit={volumeParts(volume).unit} />
         <StatTile label="Duration" value={fmtDuration(session.startedAt, session.endedAt)} />
         <StatTile label="PRs" value={String(prLines.length)} />
       </div>
       {verdicts.length > 0 && (
-        <section className="rounded-2xl border border-border bg-surface p-4" aria-label="Progress against last time">
+        <section className="card p-4" aria-label="Progress against last time">
           <h2 className="text-sm font-semibold text-muted">
             Against last time{scored.length > 0 && <span className="font-normal"> · {grew} of {scored.length} {scored.length === 1 ? "lift" : "lifts"} grew</span>}
           </h2>
@@ -213,11 +213,11 @@ function Summary({ sessionId }: { sessionId: string }) {
         </section>
       )}
       {prLines.length > 0 && (
-        <ul className="rounded-2xl border border-border bg-surface p-4 text-sm">
-          {prLines.map((p) => <li key={p.exId} className="flex items-center gap-2 py-1"><Trophy className="size-4 shrink-0 text-accent-text" aria-hidden />{p.text}</li>)}
+        <ul className="card p-4 text-sm">
+          {prLines.map((p) => <li key={p.exId} className="flex items-center gap-2 py-1"><Trophy className="size-4 shrink-0 text-gold-text" aria-hidden />{p.text}</li>)}
         </ul>
       )}
-      <button type="button" onClick={() => router.push("/")} className="min-h-14 rounded-2xl bg-accent text-base font-bold text-accent-fg">Done</button>
+      <button type="button" onClick={() => router.push("/")} className="min-h-14 rounded-xl bg-accent text-base font-semibold text-accent-fg">Done</button>
     </div>
   );
 }

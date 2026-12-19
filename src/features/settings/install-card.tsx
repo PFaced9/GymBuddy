@@ -28,7 +28,7 @@ export function InstallCard() {
 
   if (!state || process.env.NEXT_PUBLIC_NATIVE === "1") return null; // already the installed app
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5" aria-label="Install app">
+    <section className="card p-5" aria-label="Install app">
       <h2 className="flex items-center gap-2 font-semibold"><Download className="size-4 text-muted" aria-hidden /> Install GymBuddy</h2>
       {state.standalone ? (
         <p className="mt-1 text-sm text-muted">You’re running the installed app. It works offline.</p>

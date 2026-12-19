@@ -12,12 +12,12 @@ function NewSplit({ first, onCreated }: { first: boolean; onCreated: (id: string
   const [busy, setBusy] = useState(false);
   const run = (p: Promise<string>) => { setBusy(true); void p.then(onCreated).finally(() => setBusy(false)); };
   return (
-    <section className="rounded-2xl border border-border bg-surface p-5" aria-label="Create a split">
+    <section className="card p-5" aria-label="Create a split">
       <h2 className="text-lg font-semibold">{first ? "Set up your split" : "New split"}</h2>
       <p className="mt-0.5 text-sm text-muted">Start from a template and tweak it, or build your own from scratch.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {STARTER_SPLITS.map((t) => (
-          <button key={t.key} type="button" disabled={busy} onClick={() => run(createSplitFromTemplate(t.key))} className="min-h-14 rounded-xl border border-border px-4 text-left hover:bg-surface-2 disabled:opacity-50">
+          <button key={t.key} type="button" disabled={busy} onClick={() => run(createSplitFromTemplate(t.key))} className="min-h-14 rounded-xl bg-surface-2 px-4 text-left active:bg-border disabled:opacity-50">
             <span className="block font-semibold">{t.name}</span>
             <span className="text-xs text-muted">{t.days.map((d) => d.name).join(" · ")}</span>
           </button>
@@ -46,7 +46,7 @@ export function SplitsView() {
           <p className="text-sm text-muted">Your active split decides “Next up” on Home. Add the exercises you do on each day.</p>
         </div>
         {splits.length > 0 && !adding && (
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-surface-2"><Plus className="size-4" aria-hidden /> New split</button>
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-surface-2 px-4 text-sm font-semibold active:bg-border"><Plus className="size-4" aria-hidden /> New split</button>
         )}
       </header>
 
@@ -55,7 +55,7 @@ export function SplitsView() {
       )}
 
       {splits.map((s) => (
-        <section key={s.id} className="rounded-2xl border border-border bg-surface p-4 lg:p-5" aria-label={s.name}>
+        <section key={s.id} className="card p-4 lg:p-5" aria-label={s.name}>
           {editing === s.id ? (
             <SplitEditor split={s} onDone={() => setEditing(null)} />
           ) : (
@@ -66,7 +66,7 @@ export function SplitsView() {
                   <p className="text-sm text-muted">{s.days.length} {s.days.length === 1 ? "day" : "days"} · target {s.targetDaysPerWeek} sessions per week</p>
                 </div>
                 <div className="flex gap-2">
-                  {!s.isActive && <button type="button" onClick={() => void setActiveSplit(s.id)} className="min-h-11 rounded-xl border border-border px-4 text-sm font-semibold hover:bg-surface-2">Set active</button>}
+                  {!s.isActive && <button type="button" onClick={() => void setActiveSplit(s.id)} className="min-h-11 rounded-xl bg-surface-2 px-4 text-sm font-semibold active:bg-border">Set active</button>}
                   <button type="button" onClick={() => setEditing(s.id)} className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-bold text-accent-fg"><Pencil className="size-4" aria-hidden /> Edit</button>
                 </div>
               </header>

@@ -1,42 +1,54 @@
 @import "tailwindcss";
 
-/* ---------- Design tokens (dark default; light via [data-theme="light"]) ---------- */
+/*
+ * Design tokens (dark default; light via [data-theme="light"]).
+ * Colour roles are deliberately separate so nothing means two things:
+ *   accent  = the one action colour (primary buttons, selected state, active nav, progress while chasing)
+ *   good    = growth only        serious = down only        gold = personal records only
+ * Every text pairing below was checked against WCAG AA on bg, surface and surface-2.
+ */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0d10;
-  --surface: #14181d;      /* card + chart surface (palette validated against this) */
-  --surface-2: #1c2128;
-  --border: #2a313a;
-  --text: #f2f5f7;
-  --muted: #9aa6b2;
-  --accent: #c6f135;       /* the one UI accent: primary actions, PR marks, active nav */
-  --accent-fg: #0b0d10;    /* text on accent */
-  --accent-text: #c6f135;  /* accent when used as text/outline */
-  --danger: #ff5c5c;       /* status only */
-  --good: #0aac23; --serious: #f18a59; /* fixed status steps (never themed), always paired with icon + label */
+  --bg: #0b0f17;
+  --surface: #121826;      /* cards, nav, sheets (chart palette is validated against this) */
+  --surface-2: #1a2133;    /* chips, inputs, steppers, pressed states */
+  --border: #2a3347;       /* quiet hairline */
+  --text: #eef2f8;
+  --muted: #95a2b9;
+  --accent: #3f6bef;
+  --accent-fg: #ffffff;    /* text/icons on --accent (4.6:1) */
+  --accent-text: #8faaff;  /* accent used as text or outline on dark surfaces */
+  --danger: #ff6b6b;
+  --good: #3dd598;         --good-text: #3dd598;
+  --serious: #ff9462;      --serious-text: #ff9462;
+  --gold: #f2b53a;         --gold-fg: #1a1204;   --gold-text: #f2b53a;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.035) inset, 0 10px 28px -14px rgb(0 0 0 / 0.7);
   /* Categorical chart series, fixed order, validated (dataviz) on --surface */
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
   --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
   /* Sequential (blue) for the consistency heatmap, low -> high */
-  --heat-0: #1c2128; --heat-1: #0f4a96; --heat-2: #1b64be; --heat-3: #338ced; --heat-4: #84b9f3;
+  --heat-0: #1a2133; --heat-1: #0f4a96; --heat-2: #1b64be; --heat-3: #338ced; --heat-4: #84b9f3;
 }
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #fafaf7;
+  --bg: #f3f5f9;
   --surface: #ffffff;
-  --surface-2: #f1f2ee;
-  --border: #dadcd4;
-  --text: #0b0d10;
-  --muted: #5b6670;
-  --accent: #c6f135;
-  --accent-fg: #0b0d10;
-  --accent-text: #4d7c0f;
+  --surface-2: #ebeff6;
+  --border: #d5dce8;
+  --text: #0d1320;
+  --muted: #55637a;
+  --accent: #2f5be8;
+  --accent-fg: #ffffff;
+  --accent-text: #2448c8;
   --danger: #c62828;
-  --good: #0aac23; --serious: #f18a59;
+  --good: #0f8a5f;         --good-text: #0b7a53;
+  --serious: #bf4a12;      --serious-text: #b8430c;
+  --gold: #f2b53a;         --gold-fg: #1a1204;   --gold-text: #9a5b00;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 10px 28px -16px rgb(15 23 42 / 0.16);
   --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
   --series-5: #ee7fac; --series-6: #008a17; --series-7: #6a4ce2; --series-8: #ec4647;
-  --heat-0: #f1f2ee; --heat-1: #cce3fd; --heat-2: #84b9f3; --heat-3: #257de0; --heat-4: #0e3d7e;
+  --heat-0: #ebeff6; --heat-1: #cce3fd; --heat-2: #84b9f3; --heat-3: #257de0; --heat-4: #0e3d7e;
 }
 
 @theme inline {
@@ -50,8 +62,23 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-text: var(--accent-text);
   --color-danger: var(--danger);
+  --color-good: var(--good);
+  --color-good-text: var(--good-text);
+  --color-serious: var(--serious);
+  --color-serious-text: var(--serious-text);
+  --color-gold: var(--gold);
+  --color-gold-fg: var(--gold-fg);
+  --color-gold-text: var(--gold-text);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* One surface recipe for every box: same radius, hairline and depth everywhere. */
+@utility card {
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 html { background: var(--bg); }
@@ -63,8 +90,9 @@ body {
   -webkit-tap-highlight-color: transparent;
   text-size-adjust: 100%;
 }
-/* Big standalone figures read better with proportional digits; tables/inputs stay tabular. */
-.fig { font-variant-numeric: proportional-nums; }
+h1, h2, h3 { letter-spacing: -0.015em; }
+/* Big standalone figures: proportional digits, tight tracking. Tables/inputs stay tabular. */
+.fig { font-variant-numeric: proportional-nums; letter-spacing: -0.025em; }
 
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
 button { cursor: pointer; }

@@ -39,7 +39,7 @@ export function SetRow({ index, row, last, pr, onWeight, onReps, onNote, onToggl
     <li className={cn("rounded-xl px-1 py-1", row.done && "bg-accent/10")}>
       <div className="flex items-center gap-1.5">
         <span className="grid w-4 shrink-0 place-items-center text-xs font-medium text-muted" aria-label={`Set ${index + 1}${pr ? ", personal record" : ""}`}>
-          {pr ? <Trophy className="size-4 text-accent-text" aria-hidden /> : index + 1}
+          {pr ? <Trophy className="size-4 text-gold-text" aria-hidden /> : index + 1}
         </span>
         <div className="min-w-0 flex-[1.25]">
           <NumberField label={`Set ${index + 1} weight in kilograms`} value={row.weight} step={2.5} min={0} max={LIMITS.weightMax} decimal onChange={onWeight} />
@@ -54,7 +54,7 @@ export function SetRow({ index, row, last, pr, onWeight, onReps, onNote, onToggl
           aria-label={row.done ? `Undo set ${index + 1}` : `Complete set ${index + 1}`}
           className={cn(
             "grid size-12 shrink-0 place-items-center rounded-full border-2 transition-colors",
-            row.done ? "border-accent bg-accent text-accent-fg" : "border-border text-transparent active:bg-surface-2",
+            row.done ? "border-accent bg-accent text-accent-fg" : "border-muted/50 text-transparent active:bg-surface-2",
           )}
         >
           <Check className="size-6" strokeWidth={3} aria-hidden />
@@ -64,7 +64,7 @@ export function SetRow({ index, row, last, pr, onWeight, onReps, onNote, onToggl
       <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-0.5 pl-5 pr-1 text-xs text-muted">
         <span>{last ? <>Last <span className="font-medium text-text">{fmtWeight(last.weight)}×{last.reps}</span></> : "No history"}</span>
         {row.done && pr && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 font-bold text-accent-fg">
+          <span className="inline-flex items-center gap-1 rounded-md bg-gold px-1.5 py-0.5 font-bold text-gold-fg">
             <Trophy className="size-3" aria-hidden /> {pr === "e1rm" ? "e1RM PR" : "Weight PR"}
           </span>
         )}

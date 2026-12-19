@@ -41,13 +41,13 @@ export function ExerciseGlance({ exerciseId }: { exerciseId: string }) {
             <StatTile label="Best set" value={`${fmtWeight(data.best.weight)}×${data.best.reps}`} />
             <StatTile label="Est. 1RM" value={fmtWeight(Math.round(data.best.e1rm * 10) / 10)} unit="kg" />
           </div>
-          <section className="rounded-2xl border border-border bg-surface p-4" aria-label="Trend">
+          <section className="card p-4" aria-label="Trend">
             <p className="mb-2 text-xs font-medium text-muted">Estimated 1RM, last {Math.min(12, data.rows.length)} sessions</p>
             <Sparkline values={data.rows.map((r) => r.bestE1rm).slice(-12)} width={320} height={64} label={`${exercise.name} estimated 1RM trend`} />
           </section>
           <section aria-label="Recent sessions">
             <h2 className="mb-2 text-sm font-semibold text-muted">Recent sessions</h2>
-            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+            <ul className="divide-y divide-border overflow-hidden card">
               {[...data.rows].reverse().slice(0, 10).map((r) => (
                 <li key={r.sessionId} className="flex items-center justify-between gap-3 px-4 py-3">
                   <span className="min-w-0">

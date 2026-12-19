@@ -1,5 +1,5 @@
 "use client";
-import { Database, FlaskConical, HardDrive, ListChecks, Timer, Users } from "lucide-react";
+import { Database, FlaskConical, HardDrive, ListChecks, Timer } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
@@ -14,14 +14,14 @@ const fmtBackupAge = (days: number | null) => (days === null ? "unknown" : days 
 import { updateSettings, useSettings } from "@/lib/settings";
 import { InstallCard } from "./install-card";
 
-const card = "rounded-2xl border border-border bg-surface p-5";
-const ghost = "min-h-11 rounded-xl border border-border px-4 text-sm font-medium hover:bg-surface-2";
+const card = "card p-5";
+const ghost = "min-h-11 rounded-xl bg-surface-2 px-4 text-sm font-medium transition-colors active:bg-border";
 
 function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex min-h-12 w-full items-center justify-between gap-3 py-1 text-left">
       <span><span className="block text-sm font-medium">{label}</span>{hint && <span className="block text-xs text-muted">{hint}</span>}</span>
-      <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-accent" : "bg-surface-2 border border-border")} aria-hidden>
+      <span className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-accent" : "bg-muted/30")} aria-hidden>
         <span className={cn("absolute top-0.5 size-6 rounded-full transition-all", on ? "left-[22px] bg-accent-fg" : "left-0.5 bg-muted")} />
       </span>
     </button>
@@ -62,9 +62,8 @@ export function SettingsView() {
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6 p-4 lg:p-8">
       <h1 className="text-2xl font-semibold">Settings</h1>
 
-      <nav aria-label="More" className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface lg:hidden">
+      <nav aria-label="More" className="divide-y divide-border overflow-hidden card lg:hidden">
         <Link href="/splits" className={link}><ListChecks className="size-5 text-muted" aria-hidden /> Splits</Link>
-        <Link href="/friends" className={link}><Users className="size-5 text-muted" aria-hidden /> Friends</Link>
       </nav>
 
       <InstallCard />
@@ -97,11 +96,11 @@ export function SettingsView() {
         <h2 className="flex items-center gap-2 font-semibold"><Database className="size-4 text-muted" aria-hidden /> Your data</h2>
         <p className="mt-1 text-sm text-muted">Everything is stored on this device only, so it works offline. Back it up to a file now and then, since clearing browser data or losing the phone also loses it.</p>
         <ul className="mt-3 space-y-1.5 text-sm" aria-label="Data protection status">
-          <li className={health.backup === "never" || health.backup === "stale" ? "font-medium text-accent-text" : "text-muted"}>
+          <li className={health.backup === "never" || health.backup === "stale" ? "font-medium text-serious-text" : "text-muted"}>
             {health.backup === "empty" ? "Last backup: nothing to back up yet"
               : health.lastBackup ? `Last backup: ${fmtBackupAge(health.backupAgeDays)}` : "Last backup: never"}
           </li>
-          {health.installNeeded && <li className="font-medium text-accent-text">Not installed: Safari may clear this data after ~7 days unused. Add to Home Screen (above).</li>}
+          {health.installNeeded && <li className="font-medium text-serious-text">Not installed: Safari may clear this data after ~7 days unused. Add to Home Screen (above).</li>}
           {health.persisted !== null && <li className="text-muted">{health.persisted ? "Browser won't clear this data to free space" : "Browser may clear this data if the phone runs low on space"}</li>}
         </ul>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -116,7 +115,7 @@ export function SettingsView() {
             <p className="mt-1 text-sm text-muted">It has {pending.backup.sessions.filter((s) => !s.deletedAt).length} workouts and {pending.backup.splits.length} splits. What’s stored on this device now will be overwritten.</p>
             <div className="mt-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => { setBusy(true); void restoreBackup(pending.backup).then(() => { setPending(null); setMsg({ kind: "ok", text: "Backup restored." }); }, () => setMsg({ kind: "error", text: "Couldn't restore that backup. Nothing was changed." })).finally(() => setBusy(false)); }} className="min-h-11 flex-1 rounded-xl bg-danger/15 text-sm font-semibold text-danger disabled:opacity-50">{busy ? "Restoring…" : "Replace my data"}</button>
-              <button type="button" disabled={busy} onClick={() => setPending(null)} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">Cancel</button>
+              <button type="button" disabled={busy} onClick={() => setPending(null)} className="min-h-11 flex-1 rounded-xl bg-surface-2 text-sm font-medium active:bg-border">Cancel</button>
             </div>
           </div>
         )}
@@ -150,7 +149,7 @@ export function SettingsView() {
             <p className="text-sm font-medium">{mode === "demo" ? "Erase the demo data and regenerate it?" : "Erase ALL your workouts, splits and custom exercises on this device? This can't be undone."}</p>
             <div className="mt-3 flex gap-2">
               <button type="button" disabled={busy} onClick={() => { setBusy(true); void resetLocalData().then(() => { setBusy(false); setConfirm(false); }); }} className="min-h-11 flex-1 rounded-xl bg-danger/15 text-sm font-semibold text-danger disabled:opacity-50">{busy ? "Working…" : "Yes, erase"}</button>
-              <button type="button" disabled={busy} onClick={() => setConfirm(false)} className="min-h-11 flex-1 rounded-xl border border-border text-sm font-medium">Cancel</button>
+              <button type="button" disabled={busy} onClick={() => setConfirm(false)} className="min-h-11 flex-1 rounded-xl bg-surface-2 text-sm font-medium active:bg-border">Cancel</button>
             </div>
           </div>
         )}

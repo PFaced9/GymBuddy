@@ -15,8 +15,8 @@ export function DataNudge() {
   if (!text) return null;
 
   return (
-    <Link href="/settings" className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4 text-sm" aria-label="Protect your data">
-      <ShieldAlert className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
+    <Link href="/settings" className="flex items-start gap-3 card p-4 text-sm" aria-label="Protect your data">
+      <ShieldAlert className="mt-0.5 size-5 shrink-0 text-serious-text" aria-hidden />
       <span><span className="block font-semibold">Protect your data</span><span className="text-muted">{text}</span></span>
     </Link>
   );

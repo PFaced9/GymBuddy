@@ -119,7 +119,7 @@ export function HistoryView() {
         {[...groups.entries()].map(([label, rows]) => (
           <section key={label} className="mb-4" aria-label={label}>
             <h2 className="mb-2 text-sm font-semibold text-muted">{label}</h2>
-            <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-surface">
+            <ul className="divide-y divide-border overflow-hidden card">
               {rows.map((r) => (
                 <li key={r.id}>
                   <Link href={`/history?id=${r.id}`} className="flex min-h-14 items-center justify-between px-4 py-2">
@@ -160,13 +160,13 @@ export function HistoryView() {
             {exerciseOptions.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
           <Segmented label="Date range" value={range} onChange={setRange} options={RANGES} />
-          <button type="button" onClick={exportCsv} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-2"><Download className="size-4" aria-hidden /> Export CSV</button>
+          <button type="button" onClick={exportCsv} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-surface-2 px-3 text-sm font-medium active:bg-border"><Download className="size-4" aria-hidden /> Export CSV</button>
         </div>
       </header>
       {filtered.length === 0 ? (
         <EmptyState icon="history" title="No sessions match these filters" action={{ label: "Clear filters", onClick: () => { setDay("all"); setExerciseId("all"); setRange("all"); } }} />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="overflow-hidden card">
           <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-xs text-muted">
               {table.getHeaderGroups().map((hg) => (

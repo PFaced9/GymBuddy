@@ -19,7 +19,7 @@ export function ThemeToggle() {
         document.documentElement.dataset.theme = next;
         try { localStorage.setItem("gb-theme", next); } catch { /* storage blocked: theme just won't persist */ }
       }}
-      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-medium"
+      className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-surface-2 px-4 text-sm font-medium active:bg-border"
     >
       {theme === "dark" ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
       Switch to {next} theme

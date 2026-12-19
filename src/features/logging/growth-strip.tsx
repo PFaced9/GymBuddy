@@ -50,13 +50,13 @@ export function GrowthStrip({ cmp }: { cmp: ExerciseComparison | null }) {
         className="mt-2 h-1.5 overflow-hidden rounded-full bg-border"
       >
         <div
-          className={cn("h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", growth ? "bg-[var(--good)]" : "bg-accent")}
+          className={cn("h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none", growth ? "bg-good" : "bg-accent")}
           style={{ width: `${Math.round(cmp.progress * 100)}%` }}
         />
       </div>
       {chips.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted" aria-label="Other changes since last session">
-          {chips.map((c) => <li key={c} className="rounded-full bg-bg px-2 py-0.5">{c}</li>)}
+          {chips.map((c) => <li key={c} className="rounded-md bg-bg px-2 py-1 font-medium">{c}</li>)}
         </ul>
       )}
     </div>

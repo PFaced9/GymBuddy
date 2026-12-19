@@ -112,7 +112,7 @@ export function SplitEditor({ split, onDone }: { split: SplitWithDays; onDone: (
           <div role="alertdialog" aria-label="Confirm delete split" className="flex flex-1 flex-wrap items-center gap-2">
             <p className="w-full text-sm">Delete “{split.name}”? Workouts you already logged stay in your history.</p>
             <button type="button" onClick={() => void deleteSplit(split.id)} className="min-h-11 rounded-xl bg-danger/15 px-4 text-sm font-semibold text-danger">Delete</button>
-            <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 rounded-xl border border-border px-4 text-sm font-medium">Cancel</button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="min-h-11 rounded-xl bg-surface-2 active:bg-border px-4 text-sm font-medium">Cancel</button>
           </div>
         )}
         {!confirmDelete && <button type="button" onClick={onDone} className="min-h-11 rounded-xl bg-accent px-5 text-sm font-bold text-accent-fg">Done</button>}

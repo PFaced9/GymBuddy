@@ -101,7 +101,7 @@ export function ExerciseProgression({ exerciseId }: { exerciseId: string }) {
           </div>
 
           <div className="grid gap-6 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-            <section className="self-start rounded-2xl border border-border bg-surface p-4">
+            <section className="self-start card p-4">
               <h3 className="mb-1 text-sm font-semibold">Best sets</h3>
               <p className="mb-3 text-xs text-muted">Heaviest weight for at least N reps, all time</p>
               <table className="w-full text-sm">
@@ -114,7 +114,7 @@ export function ExerciseProgression({ exerciseId }: { exerciseId: string }) {
               </table>
             </section>
 
-            <section className="rounded-2xl border border-border bg-surface p-4">
+            <section className="card p-4">
               <h3 className="mb-3 text-sm font-semibold">Sessions</h3>
               <div className="max-h-[420px] overflow-y-auto">
                 <table className="w-full text-sm">

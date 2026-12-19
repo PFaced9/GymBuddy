@@ -1,5 +1,5 @@
 "use client";
-import { Activity, Dumbbell, Ellipsis, HardDrive, History, House, LayoutDashboard, ListChecks, Settings, Users } from "lucide-react";
+import { Activity, Dumbbell, Ellipsis, HardDrive, History, House, LayoutDashboard, ListChecks, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
@@ -14,7 +14,6 @@ const SIDEBAR = [
   { href: "/muscles", label: "Muscles", Icon: Activity },
   { href: "/history", label: "History", Icon: History },
   { href: "/splits", label: "Splits", Icon: ListChecks },
-  { href: "/friends", label: "Friends", Icon: Users },
   { href: "/settings", label: "Settings", Icon: Settings },
 ] as const;
 
@@ -61,16 +60,18 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       {BOTTOM.map(({ href, label, Icon }) => (
         <Link
           key={href}
           href={href}
           aria-current={active(path, href) ? "page" : undefined}
-          className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active(path, href) ? "text-accent-text" : "text-muted")}
+          className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active(path, href) ? "text-text" : "text-muted")}
         >
-          <Icon className="size-5" aria-hidden />
+          <span className={cn("grid h-7 w-14 place-items-center rounded-full transition-colors", active(path, href) && "bg-accent/15 text-accent-text")}>
+            <Icon className="size-5" aria-hidden />
+          </span>
           {label}
         </Link>
       ))}

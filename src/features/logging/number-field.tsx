@@ -47,7 +47,7 @@ export function NumberField({ value, onChange, step, min, max, decimal = false, 
           const n = Number(raw);
           if (raw !== "" && raw !== "." && n >= min && n <= max) onChange(n);
         }}
-        className={cn("h-11 min-w-0 flex-1 rounded-lg bg-transparent text-center text-xl font-semibold outline-none focus:bg-surface-2", inputClassName)}
+        className={cn("h-11 min-w-0 flex-1 rounded-lg bg-transparent text-center text-2xl font-semibold tracking-tight outline-none focus:bg-surface-2", inputClassName)}
       />
       <button type="button" aria-label={`Increase ${label}`} className={btn} disabled={value >= max} onClick={() => bump(1)}>
         <Plus className="size-4" aria-hidden />

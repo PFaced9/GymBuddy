@@ -22,7 +22,7 @@ export function ExercisePicker({ exercises, exclude, onPick, onCreate }: Props) 
   const typed = q.trim();
   const canCreate = !!onCreate && typed.length > 0 && !exercises.some((e) => e.name.toLowerCase() === typed.toLowerCase());
   const chip = (active: boolean) =>
-    cn("min-h-9 shrink-0 rounded-full border px-3 text-sm font-medium capitalize", active ? "border-accent bg-accent text-accent-fg" : "border-border text-muted");
+    cn("min-h-9 shrink-0 rounded-full border px-3 text-sm font-medium capitalize", active ? "border-accent bg-accent text-accent-fg" : "border-transparent bg-surface-2 text-muted");
 
   return (
     <div>

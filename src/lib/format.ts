@@ -15,9 +15,15 @@ export function fmtPct(p: number): string {
 /** Always kilograms with thousands separators (for columns where mixed kg/t would be hard to compare). */
 export const fmtKg = (kg: number): string => `${Math.round(kg).toLocaleString("en-US")} kg`;
 
+/** A volume as a bare figure plus its unit, so a UI can keep the unit out of the number. Tonnes from 10,000 kg. */
+export function volumeParts(kg: number): { value: string; unit: "kg" | "t" } {
+  if (kg >= 10_000) return { value: (Math.round(kg / 100) / 10).toFixed(1), unit: "t" }; // integer rounding: 12,450 kg is 12.5 t, not 12.4
+  return { value: Math.round(kg).toLocaleString("en-US"), unit: "kg" };
+}
+
 export function fmtVolume(kg: number): string {
-  if (kg >= 10_000) return `${(kg / 1000).toFixed(1)} t`;
-  return `${Math.round(kg).toLocaleString("en-US")} kg`;
+  const { value, unit } = volumeParts(kg);
+  return `${value} ${unit}`;
 }
 
 export function fmtDuration(startIso: string, endIso: string | null): string {

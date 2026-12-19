@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0d10",
+  themeColor: "#0b0f17",
   width: "device-width",
   initialScale: 1,
   // The Android app pads the WebView natively; the browser/PWA draws edge to edge and uses safe-area insets.

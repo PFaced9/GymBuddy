@@ -3,7 +3,7 @@ import { cn } from "@/lib/cn";
 /** Card chrome for a chart. Title/subtitle say what is plotted, so a single series needs no legend. */
 export function ChartCard({ title, subtitle, right, children, className }: { title: string; subtitle?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-border bg-surface p-4", className)}>
+    <section className={cn("card p-4", className)}>
       <header className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold">{title}</h3>

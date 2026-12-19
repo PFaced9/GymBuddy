@@ -10,7 +10,7 @@ import { Segmented } from "@/components/shared/segmented";
 import { StatTile } from "@/components/shared/stat-tile";
 import { RANGES, consistencyHeatmap, dashboardSummary, rangeStart, recentPrs, splitAdherence, type Range } from "@/lib/analytics";
 import { useExercises, useSessions, useSetFacts, useSplits } from "@/lib/db/hooks";
-import { fmtDay, fmtWeight } from "@/lib/format";
+import { fmtDay, fmtWeight, volumeParts } from "@/lib/format";
 import { Heatmap } from "./heatmap";
 
 const RANGE_TEXT: Record<Range, string> = { "4w": "last 4 weeks", "12w": "last 12 weeks", "6m": "last 6 months", "1y": "last year", all: "all time" };
@@ -66,7 +66,7 @@ export function Dashboard() {
         <>
           <section aria-label="Summary" className="grid grid-cols-2 gap-4 xl:grid-cols-4">
             <StatTile label="Sessions" value={String(summary.sessions)} hint={`${(summary.sessions / weeksSpan).toFixed(1)} per week`} />
-            <StatTile label="Total volume" value={summary.volume >= 10_000 ? (summary.volume / 1000).toFixed(1) : Math.round(summary.volume).toLocaleString("en-US")} unit={summary.volume >= 10_000 ? "t" : "kg"} hint="weight × reps" />
+            <StatTile label="Total volume" value={volumeParts(summary.volume).value} unit={volumeParts(summary.volume).unit} hint="weight × reps" />
             <StatTile label="PRs hit" value={String(summary.prs)} hint="new e1RM or weight records" />
             <StatTile label="Current streak" value={String(summary.streakWeeks)} unit={summary.streakWeeks === 1 ? "week" : "weeks"} hint="weeks in a row with a session" />
           </section>

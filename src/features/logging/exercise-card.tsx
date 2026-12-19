@@ -117,11 +117,11 @@ export function ExerciseCard({ sessionId, exercise, ctx, persisted, skipped, onS
   }
 
   return (
-    <section className="rounded-2xl border border-border bg-surface p-2" aria-label={exercise.name}>
+    <section className="card p-2" aria-label={exercise.name}>
       <header className="px-2 pb-1 pt-1">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold">
+            <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
               <span className="truncate">{exercise.name}</span>
               {hasPr && <PRBadge />}
             </h3>
