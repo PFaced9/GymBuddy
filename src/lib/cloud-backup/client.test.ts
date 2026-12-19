@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Backup } from "@/lib/db/backup-schema";
-import { downloadCloudBackup, generateBackupKey, isUsableKey, needsBackup, readKey, readStatus, recordFailure, recordSuccess, shouldAutoBackup, uploadBackup, writeKey } from "./client";
+import { clearStatus, downloadCloudBackup, generateBackupKey, isUsableKey, needsBackup, readKey, readStatus, recordFailure, recordSuccess, shouldAutoBackup, uploadBackup, writeKey } from "./client";
 
 const session = (updatedAt: string) => ({
   id: "s1", ownerId: "me", splitDayId: null, startedAt: updatedAt, endedAt: updatedAt, notes: "", updatedAt, deletedAt: null, plan: [], skipped: [],
@@ -86,6 +86,27 @@ describe("uploadBackup", () => {
     expect(await uploadBackup({ key: KEY, backup: backup(), fetchFn: reply(500, "<html>oops</html>") })).toMatchObject({ ok: false, code: "unknown" });
   });
 
+  it("sends the force header only when asked to replace the cloud copy", async () => {
+    const seen: Record<string, string>[] = [];
+    const fetchFn = async (_u: string, init?: RequestInit) => { seen.push(init!.headers as Record<string, string>); return new Response(JSON.stringify({ ok: true, savedAt: "x", workouts: 1, bytes: 1 })); };
+    await uploadBackup({ key: KEY, backup: backup(), fetchFn });
+    await uploadBackup({ key: KEY, backup: backup(), fetchFn, force: true });
+    expect(seen[0]["x-backup-force"]).toBeUndefined();
+    expect(seen[1]["x-backup-force"]).toBe("1");
+  });
+
+  it("explains that a smaller phone did not replace the cloud copy", async () => {
+    const r = await uploadBackup({ key: KEY, backup: backup(), fetchFn: reply(409, { ok: false, error: "would_shrink" }) });
+    expect(r).toMatchObject({ ok: false, code: "would_shrink" });
+    expect((r as { message: string }).message).toMatch(/more history|restore/i);
+  });
+
+  it("gives up on a request that hangs instead of waiting forever", async () => {
+    const hang = (_u: string, init?: RequestInit) => new Promise<Response>((_res, rej) => init?.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))));
+    const r = await uploadBackup({ key: KEY, backup: backup(), fetchFn: hang, timeoutMs: 20 });
+    expect(r).toMatchObject({ ok: false, code: "offline" });
+  });
+
   it("reports being offline when the request cannot be made", async () => {
     const r = await uploadBackup({ key: KEY, backup: backup(), fetchFn: async () => { throw new TypeError("Failed to fetch"); } });
     expect(r).toMatchObject({ ok: false, code: "offline" });
@@ -117,17 +138,24 @@ describe("status", () => {
   };
   it("starts empty, remembers the last success and the last failure separately", () => {
     const s = memory();
-    expect(readStatus(s)).toEqual({ lastOk: null, lastError: null });
+    expect(readStatus(s)).toEqual({ lastOk: null, lastError: null, lastCode: null });
     recordSuccess(s, "2026-12-19T12:00:00.000Z");
-    expect(readStatus(s)).toEqual({ lastOk: "2026-12-19T12:00:00.000Z", lastError: null });
-    recordFailure(s, "You're offline.");
-    expect(readStatus(s)).toEqual({ lastOk: "2026-12-19T12:00:00.000Z", lastError: "You're offline." });
+    expect(readStatus(s)).toEqual({ lastOk: "2026-12-19T12:00:00.000Z", lastError: null, lastCode: null });
+    recordFailure(s, "You're offline.", "offline");
+    expect(readStatus(s)).toEqual({ lastOk: "2026-12-19T12:00:00.000Z", lastError: "You're offline.", lastCode: "offline" });
     recordSuccess(s, "2026-12-20T12:00:00.000Z");
     expect(readStatus(s).lastError).toBeNull();
+  });
+  it("clears the status when the key changes, so an old 'last backup' can't describe a different cloud copy", () => {
+    const s = memory();
+    recordSuccess(s, "2026-12-19T12:00:00.000Z");
+    recordFailure(s, "x", "offline");
+    clearStatus(s);
+    expect(readStatus(s)).toEqual({ lastOk: null, lastError: null, lastCode: null });
   });
   it("treats corrupt stored status as empty", () => {
     const s = memory();
     s.setItem("gb-cloud-status", "{not json");
-    expect(readStatus(s)).toEqual({ lastOk: null, lastError: null });
+    expect(readStatus(s)).toEqual({ lastOk: null, lastError: null, lastCode: null });
   });
 });

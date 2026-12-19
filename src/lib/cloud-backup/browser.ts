@@ -1,9 +1,10 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
 import { exportBackup } from "@/lib/db/backup";
-import { db, readMode } from "@/lib/db/dexie";
+import { DB_NAMES, db } from "@/lib/db/dexie";
 import type { KeyValueStore } from "@/lib/storage-health";
-import { needsBackup, readKey, readStatus, recordFailure, recordSuccess, shouldAutoBackup, uploadBackup, writeKey, type CloudFailure, type CloudStatus } from "./client";
+import { clearStatus, needsBackup, readKey, readStatus, recordFailure, recordSuccess, shouldAutoBackup, uploadBackup, writeKey, type CloudFailure, type CloudStatus } from "./client";
+import { serialRunner } from "./serial";
 
 const NATIVE = process.env.NEXT_PUBLIC_NATIVE === "1"; // the Android app has no web server to call
 
@@ -19,30 +20,38 @@ const subscribe = (cb: () => void) => {
 };
 
 export const isNative = NATIVE;
-export function saveKey(key: string): void { writeKey(ls, key); notify(); }
-export function forgetKey(): void { writeKey(ls, ""); notify(); }
+/**
+ * True only when this page really has the person's own database open. The database is fixed when the page loads,
+ * while the demo/real flag in localStorage can be flipped by another tab, so the flag alone can't be trusted here.
+ */
+export const isRealDatabase = (): boolean => db.name === DB_NAMES.real;
+export function saveKey(key: string): void { writeKey(ls, key); clearStatus(ls); notify(); }
+export function forgetKey(): void { writeKey(ls, ""); clearStatus(ls); notify(); }
 export function readStoredKey(): string | null { return readKey(ls); }
 
-let inFlight: Promise<{ ok: true } | CloudFailure | null> | null = null;
+export type BackupOutcome = { ok: true } | CloudFailure | null;
 
-/** Uploads a fresh backup now. Resolves null when there is nothing to do (no key, demo data, Android app); never throws. */
-export function backupNow(): Promise<{ ok: true } | CloudFailure | null> {
-  if (inFlight) return inFlight; // one upload at a time, so a double tap or a strict-mode remount can't race
-  inFlight = (async () => {
-    try {
-      const key = readKey(ls);
-      if (!key || NATIVE || readMode() === "demo") return null;
-      const r = await uploadBackup({ key, backup: await exportBackup() });
-      if (r.ok) recordSuccess(ls, new Date().toISOString()); // this phone's clock, so it compares with session times
-      else recordFailure(ls, r.message);
-      return r.ok ? { ok: true as const } : r;
-    } catch {
-      recordFailure(ls, "Couldn't read this phone's data to back it up.");
-      return { ok: false as const, code: "unknown" as const, message: "Couldn't read this phone's data to back it up." };
-    } finally { inFlight = null; notify(); }
-  })();
-  return inFlight;
-}
+const upload = serialRunner(async (force: boolean): Promise<BackupOutcome> => {
+  try {
+    const key = readKey(ls);
+    if (!key || NATIVE || !isRealDatabase()) return null;
+    const r = await uploadBackup({ key, backup: await exportBackup(), force });
+    if (r.ok) recordSuccess(ls, new Date().toISOString()); // this phone's clock, so it compares with session times
+    else recordFailure(ls, r.message, r.code);
+    return r.ok ? { ok: true as const } : r;
+  } catch {
+    const message = "Couldn't read this phone's data to back it up.";
+    recordFailure(ls, message, "unknown");
+    return { ok: false as const, code: "unknown" as const, message };
+  } finally { notify(); }
+});
+
+/**
+ * Uploads a fresh backup now. Resolves null when there is nothing to do (no key, demo data, Android app); never throws.
+ * One upload at a time: a call during an upload queues one more that re-reads the data, so a workout finished mid-upload isn't missed.
+ * `force` replaces a fuller cloud copy and is only ever set by an explicit tap, never by the automatic backup.
+ */
+export const backupNow = (force = false): Promise<BackupOutcome> => upload(force);
 
 /**
  * The automatic backup: after a workout is finished, and when the app opens with changes the cloud copy doesn't have
@@ -51,7 +60,7 @@ export function backupNow(): Promise<{ ok: true } | CloudFailure | null> {
 export async function autoBackup(trigger: "finish" | "open"): Promise<void> {
   try {
     const key = readKey(ls);
-    if (!key || NATIVE || readMode() === "demo") return;
+    if (!key || NATIVE || !isRealDatabase()) return;
     const sessions = (await db.sessions.toArray()).filter((s) => !s.deletedAt);
     const finished = sessions.filter((s) => s.endedAt);
     if (!shouldAutoBackup({ configured: true, demo: false, native: false, workouts: finished.length })) return;

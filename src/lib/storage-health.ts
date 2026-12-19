@@ -21,7 +21,7 @@ const DAY_MS = 86_400_000;
 export function daysSince(iso: string | null, now: Date): number | null {
   if (!iso) return null;
   const t = Date.parse(iso);
-  return Number.isNaN(t) ? null : Math.floor((now.getTime() - t) / DAY_MS);
+  return Number.isNaN(t) ? null : Math.max(0, Math.floor((now.getTime() - t) / DAY_MS)); // never negative: a screen's clock is read once, so a backup made since can look newer
 }
 
 export function backupState(lastBackupIso: string | null, sessionCount: number, now: Date): BackupState {

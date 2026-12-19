@@ -30,7 +30,7 @@ async function run(req: Request): Promise<Response> {
   // Don't read a body we are going to refuse for its size.
   const body = req.method === "POST" && (declared ?? 0) <= MAX_BODY_BYTES ? await req.text() : null;
   const res = await handleBackup(
-    { method: req.method, key: req.headers.get("x-backup-key"), body, contentLength: declared },
+    { method: req.method, key: req.headers.get("x-backup-key"), body, contentLength: declared, force: req.headers.get("x-backup-force") === "1" },
     { backupKey: process.env.BACKUP_KEY, store, now: new Date() },
   );
   return new Response(res.body, { status: res.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });

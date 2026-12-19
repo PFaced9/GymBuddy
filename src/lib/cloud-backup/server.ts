@@ -21,6 +21,7 @@ export interface BackupRequest {
   key: string | null; // the x-backup-key header
   body: string | null;
   contentLength: number | null;
+  force?: boolean; // the x-backup-force header: replace the cloud copy even if it holds more history
 }
 export interface BackupDeps { backupKey: string | undefined; store: BlobStore; now: Date }
 export interface BackupResult { status: number; body: string }
@@ -33,6 +34,13 @@ function sameKey(given: string | null, expected: string): boolean {
   const a = createHash("sha256").update(given).digest();
   const b = createHash("sha256").update(expected).digest();
   return timingSafeEqual(a, b);
+}
+
+/** How many session records the current cloud copy holds; null when there is none or it can't be read (so it never blocks a new backup). */
+async function sessionRecordsInCloud(store: BlobStore): Promise<number | null> {
+  const latest = await store.get(LATEST);
+  if (latest === null) return null;
+  try { return parseBackup(latest).sessions.length; } catch { return null; }
 }
 
 /**
@@ -55,11 +63,20 @@ export async function handleBackup(req: BackupRequest, { backupKey: rawKey, stor
 
   if ((req.contentLength ?? 0) > MAX_BODY_BYTES || (req.body?.length ?? 0) > MAX_BODY_BYTES) return fail(413, "too_large");
   let workouts: number;
+  let sessionRecords: number;
   try {
     const parsed = parseBackup(req.body ?? "");
     workouts = parsed.sessions.filter((s) => !s.deletedAt).length;
+    sessionRecords = parsed.sessions.length; // deleted ones are kept as records, so deleting a workout never shrinks this
   } catch { return fail(400, "bad_backup"); }
   if (workouts === 0) return fail(422, "empty");
+
+  // A phone with less history (a new phone, an erased one, an old file restored) must not silently replace a fuller cloud copy.
+  if (!req.force) {
+    let inCloud: number | null;
+    try { inCloud = await sessionRecordsInCloud(store); } catch { return fail(502, "store_failed"); }
+    if (inCloud !== null && sessionRecords < inCloud) return fail(409, "would_shrink");
+  }
 
   const text = req.body as string;
   try {

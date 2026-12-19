@@ -1,7 +1,7 @@
 "use client";
 import { Database, FlaskConical, HardDrive, ListChecks, Timer } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { cn } from "@/lib/cn";
 import { exportBackup, parseBackup, restoreBackup, type Backup } from "@/lib/db/backup";
@@ -38,6 +38,13 @@ export function SettingsView() {
   const [pending, setPending] = useState<{ backup: Backup; name: string } | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const file = useRef<HTMLInputElement>(null);
+  const confirmBox = useRef<HTMLDivElement>(null);
+  // The restore confirmation sits in "Your data", which can be off-screen when a restore is started from another card. Bring it into view.
+  useEffect(() => {
+    if (!pending) return;
+    confirmBox.current?.scrollIntoView({ block: "center" });
+    confirmBox.current?.focus({ preventScroll: true });
+  }, [pending]);
   const link = "flex min-h-14 items-center gap-3 px-4 text-sm font-medium hover:bg-surface-2 lg:hidden";
 
   const download = async () => {
@@ -111,7 +118,7 @@ export function SettingsView() {
         </div>
         {msg && <p role={msg.kind === "error" ? "alert" : "status"} className={cn("mt-3 text-sm", msg.kind === "error" ? "text-danger" : "text-muted")}>{msg.text}</p>}
         {pending && (
-          <div role="alertdialog" aria-label="Confirm restore" className="mt-3 rounded-xl bg-surface-2 p-4">
+          <div ref={confirmBox} tabIndex={-1} role="alertdialog" aria-label="Confirm restore" className="mt-3 rounded-xl bg-surface-2 p-4 outline-none">
             <p className="text-sm font-medium">Replace everything here with “{pending.name}”?</p>
             <p className="mt-1 text-sm text-muted">It has {pending.backup.sessions.filter((s) => !s.deletedAt).length} workouts and {pending.backup.splits.length} splits. What’s stored on this device now will be overwritten.</p>
             <div className="mt-3 flex gap-2">

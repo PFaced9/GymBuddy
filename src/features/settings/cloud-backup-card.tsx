@@ -2,10 +2,9 @@
 import { Cloud } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
-import { backupNow, forgetKey, isNative, saveKey, useCloudBackup } from "@/lib/cloud-backup/browser";
+import { backupNow, forgetKey, isNative, isRealDatabase, saveKey, useCloudBackup } from "@/lib/cloud-backup/browser";
 import { downloadCloudBackup, generateBackupKey, isUsableKey } from "@/lib/cloud-backup/client";
 import type { Backup } from "@/lib/db/backup-schema";
-import { readMode } from "@/lib/db/dexie";
 import { daysSince } from "@/lib/storage-health";
 import { useNow } from "@/lib/use-now";
 
@@ -17,11 +16,12 @@ const age = (d: number | null) => (d === null ? "unknown" : d === 0 ? "today" : 
 export function CloudBackupCard({ onRestore }: { onRestore: (backup: Backup, name: string) => void }) {
   const { key, status } = useCloudBackup();
   const now = useNow();
-  const demo = useSyncExternalStore(() => () => {}, () => readMode() === "demo", () => false);
+  const demo = useSyncExternalStore(() => () => {}, () => !isRealDatabase(), () => false);
   const [busy, setBusy] = useState<"backup" | "restore" | null>(null);
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [reveal, setReveal] = useState(false);
   const [paste, setPaste] = useState("");
+  const [confirmReplace, setConfirmReplace] = useState(false);
   if (isNative) return null;
 
   const lastDays = now ? daysSince(status.lastOk, now) : null;
@@ -30,12 +30,13 @@ export function CloudBackupCard({ onRestore }: { onRestore: (backup: Backup, nam
     try { await navigator.clipboard.writeText(key ?? ""); setMsg({ kind: "ok", text: "Key copied." }); }
     catch { setMsg({ kind: "error", text: "Couldn't copy automatically. Press and hold the key to select and copy it." }); }
   };
-  const backUp = async () => {
+  const backUp = async (force = false) => {
     setBusy("backup"); setMsg(null);
-    const r = await backupNow();
+    const r = await backupNow(force);
     setBusy(null);
     if (r === null) return;
-    setMsg(r.ok ? { kind: "ok", text: "Backed up to the cloud." } : { kind: "error", text: r.message });
+    if (r.ok) setConfirmReplace(false);
+    setMsg(r.ok ? { kind: "ok", text: force ? "The cloud copy now matches this phone." : "Backed up to the cloud." } : { kind: "error", text: r.message });
   };
   const restore = async () => {
     if (!key) return;
@@ -43,6 +44,8 @@ export function CloudBackupCard({ onRestore }: { onRestore: (backup: Backup, nam
     const r = await downloadCloudBackup({ key });
     setBusy(null);
     if (!r.ok) { setMsg({ kind: "error", text: r.message }); return; }
+    const workouts = r.backup.sessions.filter((x) => !x.deletedAt).length;
+    setMsg({ kind: "ok", text: `Found a cloud backup with ${workouts} workouts. Confirm below to replace what's on this phone.` });
     onRestore(r.backup, `Cloud backup · ${new Date(r.backup.exportedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`);
   };
 
@@ -80,7 +83,7 @@ export function CloudBackupCard({ onRestore }: { onRestore: (backup: Backup, nam
         <>
           <ul className="mt-3 space-y-1.5 text-sm" aria-label="Cloud backup status">
             <li className={status.lastOk || status.lastError ? "text-muted" : "font-medium text-serious-text"}>
-              {status.lastOk ? `Last cloud backup: ${age(lastDays)}` : "No cloud backup yet. Tap Back up now to test the setup."}
+              {status.lastOk ? `Last cloud backup: ${age(lastDays)}` : "Nothing backed up from this phone yet. If your workouts are already in the cloud, tap Restore from cloud first. Otherwise tap Back up now."}
             </li>
             {/* A failure just reported in the message below isn't repeated here; this line is for one left over from an earlier, automatic attempt. */}
             {status.lastError && !(msg?.kind === "error" && msg.text === status.lastError) && (
@@ -88,9 +91,25 @@ export function CloudBackupCard({ onRestore }: { onRestore: (backup: Backup, nam
             )}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={solid} disabled={busy !== null} onClick={() => void backUp()}>{busy === "backup" ? "Backing up…" : "Back up now"}</button>
+            <button type="button" className={solid} disabled={busy !== null} onClick={() => void backUp()}>{busy === "backup" && !confirmReplace ? "Backing up…" : "Back up now"}</button>
             <button type="button" className={ghost} disabled={busy !== null} onClick={() => void restore()}>{busy === "restore" ? "Checking…" : "Restore from cloud…"}</button>
           </div>
+          {status.lastCode === "would_shrink" && (
+            <div className="mt-3 rounded-xl bg-surface-2 p-3">
+              {confirmReplace ? (
+                <>
+                  <p className="text-sm font-medium">Replace the cloud copy with what&apos;s on this phone?</p>
+                  <p className="mt-1 text-sm text-muted">The cloud copy has more history. Only do this if this phone has the right data. Older cloud snapshots are kept for up to 14 backup days.</p>
+                  <div className="mt-3 flex gap-2">
+                    <button type="button" className={solid} disabled={busy !== null} onClick={() => void backUp(true)}>{busy === "backup" ? "Replacing…" : "Replace cloud copy"}</button>
+                    <button type="button" className={ghost} disabled={busy !== null} onClick={() => setConfirmReplace(false)}>Cancel</button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" className={ghost} onClick={() => setConfirmReplace(true)}>Replace cloud copy…</button>
+              )}
+            </div>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <button type="button" className="min-h-11 text-sm font-medium text-accent-text" aria-expanded={reveal} onClick={() => setReveal((v) => !v)}>{reveal ? "Hide key" : "Show key"}</button>
             <button type="button" className="min-h-11 text-sm font-medium text-muted" onClick={() => { forgetKey(); setReveal(false); setMsg({ kind: "ok", text: "Key removed from this phone. Your cloud copy is untouched." }); }}>Remove key from this phone</button>

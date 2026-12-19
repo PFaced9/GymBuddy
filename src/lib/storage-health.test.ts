@@ -61,3 +61,10 @@ describe("iPhone detection and install advice", () => {
     expect(needsInstall({ ios: true, standalone: false, native: true })).toBe(false);
   });
 });
+
+describe("daysSince with a timestamp newer than the clock reading", () => {
+  it("counts as 0 (today), never negative: the clock is read once per screen, so a backup made after that reads as 'in the future'", () => {
+    expect(daysSince("2026-12-19T12:00:05.000Z", new Date("2026-12-19T12:00:00.000Z"))).toBe(0);
+    expect(daysSince("2026-12-20T09:00:00.000Z", new Date("2026-12-19T12:00:00.000Z"))).toBe(0);
+  });
+});

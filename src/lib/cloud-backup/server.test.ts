@@ -138,6 +138,45 @@ describe("handleBackup: saving", () => {
   });
 });
 
+describe("handleBackup: never replacing a fuller cloud copy with a smaller one", () => {
+  const two = backup([session("s1"), session("s2")]);
+  const stored = async () => { const store = memoryStore(); await handleBackup(post(JSON.stringify(two)), { backupKey: KEY, store, now: NOW }); return store; };
+
+  it("refuses a backup with fewer sessions than the cloud copy, and writes nothing", async () => {
+    const store = await stored();
+    const before = new Map(store.files);
+    const r = await handleBackup(post(JSON.stringify(backup([session("only")]))), { backupKey: KEY, store, now: new Date("2026-12-20T12:00:00.000Z") });
+    expect(r.status).toBe(409);
+    expect(JSON.parse(r.body).error).toBe("would_shrink");
+    expect(store.files).toEqual(before);
+  });
+
+  it("accepts the same number of sessions, or more", async () => {
+    const store = await stored();
+    expect((await handleBackup(post(JSON.stringify(two)), { backupKey: KEY, store, now: NOW })).status).toBe(200);
+    expect((await handleBackup(post(JSON.stringify(backup([session("a"), session("b"), session("c")]))), { backupKey: KEY, store, now: NOW })).status).toBe(200);
+  });
+
+  it("counts deleted sessions too, so deleting a workout is never mistaken for losing history", async () => {
+    const store = await stored();
+    const r = await handleBackup(post(JSON.stringify(backup([session("s1"), session("s2", true)]))), { backupKey: KEY, store, now: NOW });
+    expect(r.status).toBe(200);
+  });
+
+  it("lets an explicit force replace the cloud copy", async () => {
+    const store = await stored();
+    const r = await handleBackup({ ...post(JSON.stringify(backup([session("only")]))), force: true }, { backupKey: KEY, store, now: NOW });
+    expect(r.status).toBe(200);
+    expect(JSON.parse(store.files.get("backups/latest.json") as string).sessions).toHaveLength(1);
+  });
+
+  it("never lets an unreadable cloud copy block a new backup", async () => {
+    const store = memoryStore();
+    store.files.set("backups/latest.json", "{corrupt");
+    expect((await handleBackup(post(JSON.stringify(backup())), { backupKey: KEY, store, now: NOW })).status).toBe(200);
+  });
+});
+
 describe("handleBackup: restoring", () => {
   it("returns the latest backup exactly as stored", async () => {
     const store = memoryStore();
