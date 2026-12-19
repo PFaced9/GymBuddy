@@ -58,6 +58,36 @@ function verdictFor(delta: number, lastTotal: number): ExerciseVerdict {
   return pct > GROWTH_BAND ? "growth" : pct < -GROWTH_BAND ? "down" : "same";
 }
 
+/** The verdict part of any "this total vs last total" comparison (an exercise, a session, a week). */
+export interface TotalComparison {
+  delta: number;
+  pct: number | null; // delta / lastTotal, 4 dp; null when lastTotal <= 0 (not scored)
+  verdict: ExerciseVerdict | null; // null exactly when pct is null
+  progress: number | null; // 0..1 toward growth; 1 only once the verdict is "growth"
+  toGrowth: number | null; // whole kg still needed for "growth"; 0 once reached
+}
+
+/** Judge a total weight x reps against the one before it. lastTotal <= 0 is comparable but not scored. */
+export function compareTotals(currentTotal: number, lastTotal: number): TotalComparison {
+  const delta = roundTo(currentTotal - lastTotal, 4);
+  if (lastTotal <= 0) return { delta, pct: null, verdict: null, progress: null, toGrowth: null };
+
+  // Smallest whole kg that makes the verdict "growth": estimate, then settle it against verdictFor itself.
+  let toGrowth = Math.max(0, Math.floor(lastTotal * GROWTH_BAND - delta) + 1);
+  while (verdictFor(delta + toGrowth, lastTotal) !== "growth") toGrowth++;
+  while (toGrowth > 0 && verdictFor(delta + toGrowth - 1, lastTotal) === "growth") toGrowth--;
+
+  const verdict = verdictFor(delta, lastTotal);
+  return {
+    delta,
+    pct: roundTo(delta / lastTotal, 4),
+    verdict,
+    // Capped just under full until growth is earned, so an exact +2% ("same") never shows a full bar.
+    progress: verdict === "growth" ? 1 : Math.min(0.99, Math.max(0, currentTotal / (lastTotal * (1 + GROWTH_BAND)))),
+    toGrowth,
+  };
+}
+
 /**
  * Judge an exercise by total weight x reps against its previous session. Null = nothing to compare to.
  * A baseline with no weight (bodyweight) is comparable but not scored: verdict, pct, progress and toGrowth are null.
@@ -68,27 +98,12 @@ export function compareExercise(
   if (!last || last.length === 0) return null;
   const currentTotal = totalVolume(current);
   const lastTotal = totalVolume(last);
-  const delta = roundTo(currentTotal - lastTotal, 4);
-  const base = {
-    currentTotal, lastTotal, delta,
+  return {
+    ...compareTotals(currentTotal, lastTotal),
+    currentTotal, lastTotal,
     setCountDelta: current.length - last.length,
     topWeightDelta: roundTo(topWeight(current) - topWeight(last), 2),
     e1rmDelta: roundTo(bestE1rm(current) - bestE1rm(last), 1),
-  };
-  if (lastTotal <= 0) return { ...base, pct: null, verdict: null, progress: null, toGrowth: null };
-
-  // Smallest whole kg that makes the verdict "growth": estimate, then settle it against verdictFor itself.
-  let toGrowth = Math.max(0, Math.floor(lastTotal * GROWTH_BAND - delta) + 1);
-  while (verdictFor(delta + toGrowth, lastTotal) !== "growth") toGrowth++;
-  while (toGrowth > 0 && verdictFor(delta + toGrowth - 1, lastTotal) === "growth") toGrowth--;
-
-  return {
-    ...base,
-    pct: roundTo(delta / lastTotal, 4),
-    verdict: verdictFor(delta, lastTotal),
-    // Capped just under full until growth is earned, so an exact +2% ("same") never shows a full bar.
-    progress: verdictFor(delta, lastTotal) === "growth" ? 1 : Math.min(0.99, Math.max(0, currentTotal / (lastTotal * (1 + GROWTH_BAND)))),
-    toGrowth,
   };
 }
 
