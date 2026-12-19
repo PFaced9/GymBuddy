@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatTile } from "@/components/shared/stat-tile";
-import { prMapForExercise } from "@/lib/analytics";
+import { VerdictLine } from "@/components/shared/verdict-line";
+import { prMapForExercise, sessionExerciseVerdicts } from "@/lib/analytics";
 import { deleteSession } from "@/lib/db/actions";
 import { useExercises, useSession, useSetFacts, useSplits } from "@/lib/db/hooks";
 import { fmtClock, fmtDay, fmtDuration, fmtVolume, fmtWeight } from "@/lib/format";
@@ -23,9 +24,10 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
     const mine = facts.filter((f) => f.sessionId === sessionId);
     const order = [...new Set(mine.sort((a, b) => a.setNumber - b.setNumber).map((f) => f.exerciseId))];
     const exName = new Map(exercises.map((e) => [e.id, e.name]));
+    const verdict = new Map(sessionExerciseVerdicts(facts, sessionId).map((v) => [v.exerciseId, v.compare]));
     const groups = order.map((id) => {
       const prs = prMapForExercise(facts, id);
-      return { id, name: exName.get(id) ?? "Exercise", sets: mine.filter((f) => f.exerciseId === id).sort((a, b) => a.setNumber - b.setNumber).map((s) => ({ ...s, pr: prs.has(s.setId) })) };
+      return { id, name: exName.get(id) ?? "Exercise", compare: verdict.get(id) ?? null, sets: mine.filter((f) => f.exerciseId === id).sort((a, b) => a.setNumber - b.setNumber).map((s) => ({ ...s, pr: prs.has(s.setId) })) };
     });
     return { groups, sets: mine.length, volume: mine.reduce((a, f) => a + f.volume, 0), prs: groups.filter((g) => g.sets.some((s) => s.pr)).length };
   }, [facts, exercises, sessionId]);
@@ -51,7 +53,10 @@ export function SessionDetail({ sessionId }: { sessionId: string }) {
       ) : (
         detail.groups.map((g) => (
           <section key={g.id} className="rounded-2xl border border-border bg-surface p-4" aria-label={g.name}>
-            <h2 className="mb-2 font-semibold"><Link href={`/exercises?id=${g.id}`} className="hover:underline">{g.name}</Link></h2>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="min-w-0 font-semibold"><Link href={`/exercises?id=${g.id}`} className="hover:underline">{g.name}</Link></h2>
+              <VerdictLine compare={g.compare} />
+            </div>
             <ol className="divide-y divide-border text-sm">
               {g.sets.map((s, i) => (
                 <li key={s.setId} className="py-2">

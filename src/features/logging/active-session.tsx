@@ -7,7 +7,8 @@ import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Sheet } from "@/components/shared/sheet";
 import { StatTile } from "@/components/shared/stat-tile";
-import { bestSet, exerciseSessions, lastSessionSets, prMapForExercise } from "@/lib/analytics";
+import { VerdictLine } from "@/components/shared/verdict-line";
+import { bestSet, exerciseSessions, lastSessionSets, prMapForExercise, sessionExerciseVerdicts } from "@/lib/analytics";
 import { db } from "@/lib/db/dexie";
 import { addExerciseToSession, createExercise, deleteSession, finishSession, setExerciseSkipped } from "@/lib/db/actions";
 import { useExercises, useSession, useSetFacts } from "@/lib/db/hooks";
@@ -170,6 +171,9 @@ function Summary({ sessionId }: { sessionId: string }) {
   const mine = facts.filter((f) => f.sessionId === sessionId);
   const volume = mine.reduce((a, f) => a + f.volume, 0);
   const exName = new Map(exercises.map((e) => [e.id, e.name]));
+  const verdicts = sessionExerciseVerdicts(facts, sessionId);
+  const scored = verdicts.filter((v) => v.compare?.verdict);
+  const grew = scored.filter((v) => v.compare?.verdict === "growth").length;
   const prLines = [...new Set(mine.map((f) => f.exerciseId))].flatMap((exId) => {
     const prs = prMapForExercise(facts, exId);
     const hit = mine.filter((f) => f.exerciseId === exId && prs.has(f.setId));
@@ -189,6 +193,21 @@ function Summary({ sessionId }: { sessionId: string }) {
         <StatTile label="Duration" value={fmtDuration(session.startedAt, session.endedAt)} />
         <StatTile label="PRs" value={String(prLines.length)} />
       </div>
+      {verdicts.length > 0 && (
+        <section className="rounded-2xl border border-border bg-surface p-4" aria-label="Progress against last time">
+          <h2 className="text-sm font-semibold text-muted">
+            Against last time{scored.length > 0 && <span className="font-normal"> · {grew} of {scored.length} {scored.length === 1 ? "lift" : "lifts"} grew</span>}
+          </h2>
+          <ul className="mt-1 divide-y divide-border">
+            {verdicts.map((v) => (
+              <li key={v.exerciseId} className="flex min-h-11 items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0 truncate font-medium">{exName.get(v.exerciseId) ?? "Exercise"}</span>
+                <VerdictLine compare={v.compare} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {prLines.length > 0 && (
         <ul className="rounded-2xl border border-border bg-surface p-4 text-sm">
           {prLines.map((p) => <li key={p.exId} className="flex items-center gap-2 py-1"><Trophy className="size-4 shrink-0 text-accent-text" aria-hidden />{p.text}</li>)}
