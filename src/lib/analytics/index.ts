@@ -7,6 +7,7 @@ import {
   addWeeks, differenceInCalendarDays, format, startOfDay, startOfWeek, subDays, subWeeks,
 } from "date-fns";
 import type { Exercise, MuscleGroup, Session, SessionSet, Split } from "@/lib/types";
+import { compareExercise, type ExerciseComparison } from "@/lib/domain/compare";
 import { e1rm } from "@/lib/domain/e1rm";
 import { findPrEvents, type PrType } from "@/lib/domain/pr";
 import { currentStreakWeeks } from "@/lib/domain/streak";
@@ -87,8 +88,8 @@ export interface ExerciseSessionRow {
   topReps: number;
   bestE1rm: number;
   volume: number;
-  change: "up" | "same" | "down" | null;
-  e1rmDelta: number | null;
+  /** Weight x reps verdict vs the previous session of this exercise; null for the first session. */
+  compare: ExerciseComparison | null;
   hasPr: boolean;
 }
 
@@ -116,19 +117,27 @@ export function exerciseSessions(
         topReps: top.reps,
         bestE1rm: Math.max(...sets.map((s) => s.e1rm)),
         volume: sets.reduce((sum, s) => sum + s.volume, 0),
-        change: null,
-        e1rmDelta: null,
+        compare: null,
         hasPr: sets.some((s) => prs.has(s.setId)),
       } satisfies ExerciseSessionRow;
     })
     .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   rows.forEach((r, i) => {
     if (i === 0) return;
-    const delta = r.bestE1rm - rows[i - 1].bestE1rm;
-    r.e1rmDelta = delta;
-    r.change = Math.abs(delta) < 0.1 ? "same" : delta > 0 ? "up" : "down";
+    r.compare = compareExercise(r.sets, rows[i - 1].sets);
   });
   return from ? rows.filter((r) => inRange(r.startedAt, from, null)) : rows;
+}
+
+/** One verdict per exercise done in a session (order of first appearance), each against that exercise's previous session. */
+export function sessionExerciseVerdicts(
+  facts: readonly SetFact[], sessionId: string,
+): { exerciseId: string; compare: ExerciseComparison | null }[] {
+  const ids = [...new Set(facts.filter((f) => f.sessionId === sessionId).map((f) => f.exerciseId))];
+  return ids.map((exerciseId) => ({
+    exerciseId,
+    compare: exerciseSessions(facts, exerciseId).find((r) => r.sessionId === sessionId)?.compare ?? null,
+  }));
 }
 
 /** exercise_best_sets: heaviest weight achieved for AT LEAST n reps, n = 1..12. */

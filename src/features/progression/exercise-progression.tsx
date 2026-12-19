@@ -118,7 +118,7 @@ export function ExerciseProgression({ exerciseId }: { exerciseId: string }) {
               <h3 className="mb-3 text-sm font-semibold">Sessions</h3>
               <div className="max-h-[420px] overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-surface text-left text-xs text-muted"><tr><th className="pb-2 font-medium">Date</th><th className="pb-2 font-medium">Sets</th><th className="whitespace-nowrap pb-2 pl-4 text-right font-medium">Top set</th><th className="pb-2 pl-4 text-right font-medium">Volume</th><th className="pb-2 pl-4 text-right font-medium">vs prev</th></tr></thead>
+                  <thead className="sticky top-0 bg-surface text-left text-xs text-muted"><tr><th className="pb-2 font-medium">Date</th><th className="pb-2 font-medium">Sets</th><th className="whitespace-nowrap pb-2 pl-4 text-right font-medium">Top set</th><th className="pb-2 pl-4 text-right font-medium">Volume</th><th className="pb-2 pl-4 text-right font-medium" title="Total weight × reps vs the previous session">vs prev</th></tr></thead>
                   <tbody className="divide-y divide-border">
                     {[...d.rows].reverse().map((r) => (
                       <tr key={r.sessionId}>
@@ -127,10 +127,11 @@ export function ExerciseProgression({ exerciseId }: { exerciseId: string }) {
                         <td className="whitespace-nowrap py-2 pl-4 text-right font-medium">{fmtWeight(r.topWeight)}×{r.topReps}</td>
                         <td className="whitespace-nowrap py-2 pl-4 text-right text-muted">{Math.round(r.volume).toLocaleString("en-US")}</td>
                         <td className="whitespace-nowrap py-2 pl-4 text-right">
-                          {r.change === "up" && <span className="inline-flex items-center gap-1" style={{ color: "var(--good)" }}><ArrowUp className="size-4" aria-hidden />+{r1(r.e1rmDelta ?? 0)}</span>}
-                          {r.change === "down" && <span className="inline-flex items-center gap-1" style={{ color: "var(--serious)" }}><ArrowDown className="size-4" aria-hidden />−{Math.abs(r1(r.e1rmDelta ?? 0))}</span>}
-                          {r.change === "same" && <span className="inline-flex items-center gap-1 text-muted"><Equal className="size-4" aria-hidden />same</span>}
-                          {r.change === null && <span className="text-muted">first</span>}
+                          {r.compare?.verdict === "growth" && <span className="inline-flex items-center gap-1" style={{ color: "var(--good)" }}><ArrowUp className="size-4" aria-hidden />+{r1((r.compare.pct ?? 0) * 100)}%</span>}
+                          {r.compare?.verdict === "down" && <span className="inline-flex items-center gap-1" style={{ color: "var(--serious)" }}><ArrowDown className="size-4" aria-hidden />−{Math.abs(r1((r.compare.pct ?? 0) * 100))}%</span>}
+                          {r.compare?.verdict === "same" && <span className="inline-flex items-center gap-1 text-muted"><Equal className="size-4" aria-hidden />same</span>}
+                          {r.compare && r.compare.verdict === null && <span className="text-muted">—</span>}
+                          {r.compare === null && <span className="text-muted">first</span>}
                         </td>
                       </tr>
                     ))}

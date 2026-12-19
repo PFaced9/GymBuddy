@@ -53,9 +53,9 @@ export function ExerciseGlance({ exerciseId }: { exerciseId: string }) {
                     <span className="flex items-center gap-2 text-sm font-medium">{fmtDay(r.startedAt)}{r.hasPr && <PRBadge />}</span>
                     <span className="block truncate text-xs text-muted">{fmtSets(r.sets)}</span>
                   </span>
-                  {r.change === "up" && <ArrowUp className="size-4 shrink-0" style={{ color: "var(--good)" }} aria-label="Up vs previous session" />}
-                  {r.change === "down" && <ArrowDown className="size-4 shrink-0" style={{ color: "var(--serious)" }} aria-label="Down vs previous session" />}
-                  {r.change === "same" && <Equal className="size-4 shrink-0 text-muted" aria-label="Same as previous session" />}
+                  {r.compare?.verdict === "growth" && <ArrowUp className="size-4 shrink-0" style={{ color: "var(--good)" }} aria-label="Growth vs previous session" />}
+                  {r.compare?.verdict === "down" && <ArrowDown className="size-4 shrink-0" style={{ color: "var(--serious)" }} aria-label="Down vs previous session" />}
+                  {r.compare?.verdict === "same" && <Equal className="size-4 shrink-0 text-muted" aria-label="Same as previous session" />}
                 </li>
               ))}
             </ul>
